@@ -8,12 +8,14 @@ cd CrestCore
 projects=(
   src/CrestCore/CrestCore.csproj
   src/CrestCore.Native/CrestCore.Native.csproj
+  src/CrestCore.Android/CrestCore.Android.csproj
   tools/CrestCore.Generator/CrestCore.Generator.csproj
   tests/CrestCore.Tests/CrestCore.Tests.csproj
 )
 
 dotnet restore tests/CrestCore.Tests/CrestCore.Tests.csproj --nologo
 dotnet restore tools/CrestCore.Generator/CrestCore.Generator.csproj --nologo
+dotnet restore src/CrestCore.Android/CrestCore.Android.csproj --nologo
 # The projects are only read here, so each is checked beside the others.
 checks=()
 for project in "${projects[@]}"; do

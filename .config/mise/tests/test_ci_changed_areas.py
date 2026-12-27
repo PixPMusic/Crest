@@ -16,6 +16,9 @@ spec.loader.exec_module(areas)
 class ChangedAreasTests(unittest.TestCase):
     def test_platform_consumers(self):
         cases = (
+            (("CrestAndroid/app/src/main/AndroidManifest.xml", "CrestAndroid/build-core.sh"), set()),
+            (("CrestCore/src/CrestCore.Android/AndroidBridge.cs", ".config/mise/tasks/android/check.sh"), set()),
+            (("CrestAndroid/app/build.gradle.kts", "CrestMobile/App/BrowserMobileApplication.swift"), {"ios"}),
             (("CrestDesktop/ui/app/src/menus.ts", "Documentation/ReleaseNotes/changes/menus.json"), {"desktop"}),
             (("CrestEngines/Chromium/Layers/Desktop/Patches/series",), {"desktop"}),
             (("CrestEngines/Chromium/Layers/Windows/Overlay/chrome/app/theme/crest/BRANDING",), {"desktop"}),
@@ -78,6 +81,7 @@ class ChangedAreasTests(unittest.TestCase):
         cases = (
             (".github/workflows/windows-release.yml", {"desktop"}),
             (".github/workflows/ci.yml", {"mac", "ios", "desktop"}),
+            (".config/mise/tasks/lint/dotnet.sh", {"mac", "ios", "desktop"}),
             ("CrestCore/tests/CrestCore.Tests/AppTests.cs", {"mac", "ios", "desktop"}),
         )
         for path, expected in cases:

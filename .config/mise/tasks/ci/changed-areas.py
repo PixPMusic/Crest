@@ -49,11 +49,14 @@ CI_ONLY = (
     (MAC, (".github/workflows/chromium", ".github/workflows/macos-15-smoke.yml",
            ".github/workflows/experimental-release.yml")),
     (PLATFORMS, (".github/workflows/ci.yml", ".github/workflows/release",
-                 ".github/workflows/content-filter.yml", ".config/mise/tasks/ci/changed-areas.py")),
+                 ".github/workflows/content-filter.yml", ".config/mise/tasks/ci/changed-areas.py",
+                 ".config/mise/tasks/lint/dotnet.sh")),
 )
 
 # More specific paths precede their parent directories.
 PRODUCTS = (
+    # Android has no shipping job yet. Its separate bridge is checked by the shared .NET job.
+    (frozenset(), ("CrestAndroid/", "CrestCore/src/CrestCore.Android/")),
     (DESKTOP, ("CrestDesktop/", "CrestEngines/Chromium/Layers/", "CrestEngines/Chromium/Hosts/",
                ".github/actions/package-windows/", ".config/mise/tasks/package/windows.py")),
     (MAC, ("CrestMac/", "CrestEngines/Chromium/Apple/", "CrestEngines/Chromium/Composition/",
@@ -79,7 +82,6 @@ CONTROL_PLANE = (
     ".config/mise/lib/content_filter", ".config/mise/tasks/build/", ".config/mise/tasks/engine/",
     ".config/mise/tasks/filter/", ".config/mise/tasks/generate/", ".config/mise/tasks/package/",
     ".config/mise/tasks/publish/", ".config/mise/tasks/catalog/ublock-resources.py",
-    ".config/mise/tasks/lint/dotnet.sh",
 )
 
 TESTS = (
