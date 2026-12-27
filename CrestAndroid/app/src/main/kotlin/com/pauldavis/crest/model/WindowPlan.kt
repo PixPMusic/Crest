@@ -7,11 +7,6 @@ package com.pauldavis.crest.model
 data class Hinge(val vertical: Boolean, val start: Float, val end: Float, val separates: Boolean = true)
 enum class Layout { Compact, Expanded, Book, Tabletop }
 
-/** Center the entire panel in window coordinates and place its internal divider over the
- * measured crease. A flat, non-occluding fold still provides a useful alignment hint. */
-data class SettingsFrame(val width: Float, val height: Float, val index: Float, val gutter: Float,
-                         val stacked: Boolean)
-
 data class SetupFrame(val stacked: Boolean, val steps: Float, val gutter: Float)
 
 data class WindowPlan(val layout: Layout, val sidebar: Float = 0f, val gap: Float = 0f,
@@ -28,29 +23,6 @@ data class WindowPlan(val layout: Layout, val sidebar: Float = 0f, val gap: Floa
     fun resizeBy(width: Float, current: Float, delta: Float): Float {
         if (!delta.isFinite() || layout !in listOf(Layout.Expanded, Layout.Book)) return current
         return (current + if (right) -delta else delta).coerceIn(resizeRange(width))
-    }
-
-    fun settingsFrame(width: Float, height: Float, insetX: Float = 0f, insetY: Float = 0f): SettingsFrame {
-        // Android Photo Picker on the Fold uses the M3 sheet width and a three-quarter detent.
-        val maxInset = if (crease?.vertical == true)
-            minOf(crease.start, width - crease.end) - 248f else Float.MAX_VALUE
-        val outerX = minOf((width - 640f) / 2f, maxInset).coerceAtLeast(insetX)
-        val w = (width - 2 * outerX).coerceAtLeast(1f)
-        val minHeight = if (crease?.vertical == false) height - crease.start + SETTINGS_HANDLE + 174f else 0f
-        val h = minOf(maxOf(height * .75f, minHeight), height - insetY).coerceAtLeast(1f)
-        if (crease != null) {
-            val pad = if (crease.vertical) outerX else height - h + SETTINGS_HANDLE
-            val size = if (crease.vertical) w else h - SETTINGS_HANDLE
-            // List and detail each leave 9 dp inside their edge. Add 4 dp of clear
-            // space on either side of a vertical hinge, close to the flat 27 dp gap.
-            val clearance = if (crease.vertical) 4f else 10f
-            val first = crease.start - pad - clearance
-            val gap = crease.end - crease.start + 2f * clearance
-            if (first >= 90f && size - first - gap >= 140f) {
-                return SettingsFrame(w, h, first, gap, !crease.vertical)
-            }
-        }
-        return SettingsFrame(w, h, (w * .4f).coerceIn(234f, 296f).coerceAtMost(w * .46f), 1f, false)
     }
 
     /** Wide setup pairs the editor with an unloaded preview. Respect the actual hinge on both
@@ -83,7 +55,10 @@ data class WindowPlan(val layout: Layout, val sidebar: Float = 0f, val gap: Floa
     }
 
     companion object {
-        const val SETTINGS_HANDLE = 16f
+        // Allow 220 dp for the index, a divider and at least 320 dp for the detail.
+        fun settingsIndexWidth(pageWidth: Float): Float? = if (pageWidth < 541f) null
+            else (pageWidth * .32f).coerceIn(220f, 280f)
+
         const val SETTINGS_TITLE = 48f
         fun sidebarRange(width: Float) = 264f..minOf(width - 360f, 464f).coerceAtLeast(264f)
 

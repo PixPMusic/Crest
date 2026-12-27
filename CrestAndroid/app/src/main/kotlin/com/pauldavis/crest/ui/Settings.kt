@@ -17,16 +17,14 @@ import androidx.compose.foundation.shape.*
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ViewSidebar
 import androidx.compose.material.icons.automirrored.rounded.*
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.*
@@ -74,29 +72,30 @@ private fun Panel?.title() = when (this) {
 }
 
 @Composable
-fun SettingsSheet(initial: Panel?) {
+fun SettingsContent(navigation: Overlay.Settings, tabId: String? = null) {
     val model = browser
-    var path by rememberSaveable(initial) { mutableStateOf(listOfNotNull(initial)) }
-    var selectedId by rememberSaveable { mutableStateOf(model.space.id) }
+    var path by navigation::path
+    var selectedId by navigation::selectedSpace
     val selected = model.session.spaces.find { it.id == selectedId } ?: model.space
     val plan = LocalWindowPlan.current
-    val wide = plan.wide
+    val wide = tabId != null
+    fun close() = if (tabId != null) model.close(tabId) else model.dismiss()
     val holder = rememberSaveableStateHolder()
     val speed = if (model.prefs.reduceMotion) 0 else 240
     val screen = path.lastOrNull() ?: if (wide) Panel.General else null
-    var query by rememberSaveable { mutableStateOf("") }
+    var query by navigation::query
     fun show(panel: Panel) {
         if (path.isEmpty() && wide) path = listOf(Panel.General, panel)
         else if (path.lastOrNull() != panel) path = path + panel
     }
     fun up() {
-        if (path.isEmpty() || (wide && path.size <= 1)) model.dismiss()
+        if (path.isEmpty() || (wide && path.size <= 1)) close()
         else path = path.dropLast(1)
     }
     @Composable
-    fun index() {
+    fun index(stacked: Boolean = false) {
         holder.SaveableStateProvider("root") {
-            SettingsIndex(query, { query = it }, if (wide) path.firstOrNull() ?: Panel.General else null) {
+            SettingsIndex(query, { query = it }, if (wide) path.firstOrNull() ?: Panel.General else null, stacked) {
                 path = listOf(it)
             }
         }
@@ -105,7 +104,6 @@ fun SettingsSheet(initial: Panel?) {
     fun detail(panel: Panel) {
         holder.SaveableStateProvider(panel.name) {
             Column(Modifier.fillMaxSize()
-                .then(if (wide) Modifier.navigationBarsPadding().padding(bottom = 6.dp) else Modifier)
                 .verticalScroll(rememberScrollState())
                 .padding(start = when {
                     !wide -> 16.dp
@@ -142,10 +140,9 @@ fun SettingsSheet(initial: Panel?) {
         }
     }
     if (wide) {
-        WideSettingsSheet(plan, model::dismiss, navigation = { index() }) {
-            BackHandler(path.size > 1) { up() }
+        SettingsTab(navigation = { index(it) }) {
             Column(Modifier.fillMaxSize()) {
-                Header(screen.title(), model::dismiss, back = if (path.size > 1) ::up else null,
+                Header(screen.title(), ::close, back = if (path.size > 1) ::up else null,
                     height = WindowPlan.SETTINGS_TITLE.dp)
                 Crossfade(screen ?: Panel.General, animationSpec = tween(speed / 2), label = "Settings selection") {
                     CompositionLocalProvider(LocalWideSettingsTitle provides it.title()) { detail(it) }
@@ -170,40 +167,26 @@ fun SettingsSheet(initial: Panel?) {
     }
 }
 
-/** The native picker anchors its centered sheet at the bottom of the inner display. Keep
- * that frame independent of sidebar placement. Put the gutter at the reported physical fold. */
+/** Size the two columns against the space left by the live sidebar and control rail.
+ * On a narrow page keep both the section picker and the detail in the same tab. */
 @Composable
-private fun WideSettingsSheet(plan: WindowPlan, dismiss: () -> Unit,
-                              navigation: @Composable () -> Unit, detail: @Composable () -> Unit) {
-    val density = LocalDensity.current
-    val system = WindowInsets.systemBars.union(WindowInsets.displayCutout)
-    val x = maxOf(system.getLeft(density, LayoutDirection.Ltr), system.getRight(density, LayoutDirection.Ltr)) / density.density
-    val y = system.getTop(density) / density.density
-    val window = LocalWindowInfo.current.containerSize
-    val frame = plan.settingsFrame(window.width / density.density, window.height / density.density, x, y)
-    val tone = MaterialTheme.colorScheme.surfaceContainer
-    val behindDark = browser.space.look.isDark
-    val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(dismiss, modifier = Modifier.semantics { paneTitle = "Settings" },
-        contentWindowInsets = { WindowInsets(0) },
-        sheetState = state, sheetMaxWidth = frame.width.dp, containerColor = tone, contentColor = ink,
-        scrimColor = Color.Black.copy(.68f), properties = ModalBottomSheetProperties(
-            isAppearanceLightStatusBars = !behindDark, isAppearanceLightNavigationBars = !dark),
-        dragHandle = { BottomSheetDefaults.DragHandle(Modifier.height(WindowPlan.SETTINGS_HANDLE.dp).wrapContentSize(unbounded = true)) }) {
-        val margin = frame.gutter.dp
-        val body = Modifier.fillMaxWidth().sheetContentScroll(state).height((frame.height - WindowPlan.SETTINGS_HANDLE).coerceAtLeast(1f).dp)
-        if (frame.stacked) {
-            Column(body) {
-                Box(Modifier.fillMaxWidth().height(frame.index.dp)) { navigation() }
-                Spacer(Modifier.fillMaxWidth().height(margin))
-                Box(Modifier.fillMaxWidth().weight(1f)) { detail() }
-            }
-        } else {
-            Row(body) {
-                Box(Modifier.fillMaxHeight().width(frame.index.dp)) { navigation() }
-                if (frame.gutter > 1) Spacer(Modifier.fillMaxHeight().width(margin))
-                else VerticalDivider(color = ink.copy(.13f))
-                Box(Modifier.fillMaxHeight().weight(1f)) { detail() }
+private fun SettingsTab(navigation: @Composable (Boolean) -> Unit, detail: @Composable () -> Unit) {
+    Surface(Modifier.fillMaxSize().semantics { paneTitle = "Settings" }, color = canvasColor, contentColor = ink) {
+        BoxWithConstraints(Modifier.fillMaxSize().imePadding()) {
+            val index = WindowPlan.settingsIndexWidth(maxWidth.value)
+            if (index == null) {
+                Column(Modifier.fillMaxSize()) {
+                    Box(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer)
+                        .padding(vertical = 8.dp)) { navigation(true) }
+                    Box(Modifier.weight(1f)) { detail() }
+                }
+            } else {
+                Row(Modifier.fillMaxSize()) {
+                    Box(Modifier.fillMaxHeight().width(index.dp)
+                        .background(MaterialTheme.colorScheme.surfaceContainer)) { navigation(false) }
+                    VerticalDivider(color = ink.copy(.13f))
+                    Box(Modifier.weight(1f)) { detail() }
+                }
             }
         }
     }
@@ -227,20 +210,30 @@ fun BuildInfo(open: (() -> Unit)? = null) {
 }
 
 @Composable
-private fun SettingsIndex(query: String, changeQuery: (String) -> Unit, selected: Panel?, show: (Panel) -> Unit) {
+private fun SettingsIndex(query: String, changeQuery: (String) -> Unit, selected: Panel?,
+                          stacked: Boolean, show: (Panel) -> Unit) {
     val entries = settingPages.filter { it.matches(query) }
     if (selected != null) {
         val focus = LocalFocusManager.current
-        if (LocalWindowPlan.current.crease?.vertical == false) {
+        @Composable
+        fun title() {
+            val panes = LocalPanes.current
+            if (panes != null && !panes.visible && !panes.sideControls && panes.preset.addressInSidebar) {
+                Glyph(Icons.AutoMirrored.Outlined.ViewSidebar, "Show sidebar", click = panes.toggle)
+            }
+            Text("Settings", Modifier.semantics { heading() }, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+        }
+        if (stacked) {
             val list = rememberLazyListState()
             LaunchedEffect(selected, entries) {
                 val index = entries.indexOfFirst { it.panel == selected }
                 if (index >= 0) list.scrollToItem((index - 1).coerceAtLeast(0))
             }
-            Column(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.Center) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Text("Settings", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+                    title()
                     SearchField(query, "Search settings", Modifier.weight(1f), fill = formColor, change = changeQuery)
                 }
                 LazyRow(Modifier.fillMaxWidth().padding(top = 10.dp), state = list,
@@ -256,10 +249,8 @@ private fun SettingsIndex(query: String, changeQuery: (String) -> Unit, selected
         }
         val innerPadding = if (LocalWindowPlan.current.crease?.vertical == true) 9.dp else 14.dp
         Column(Modifier.fillMaxSize().padding(start = 14.dp, end = innerPadding)) {
-            Box(Modifier.height(WindowPlan.SETTINGS_TITLE.dp).padding(horizontal = 8.dp), contentAlignment = Alignment.CenterStart) {
-                Text("Settings", Modifier.semantics { heading() },
-                    style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-            }
+            Row(Modifier.height(WindowPlan.SETTINGS_TITLE.dp).padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically) { title() }
             SearchField(query, "Search settings", fill = formColor, change = changeQuery)
             val selectedRow = remember { BringIntoViewRequester() }
             LaunchedEffect(selected, entries) {
@@ -268,9 +259,13 @@ private fun SettingsIndex(query: String, changeQuery: (String) -> Unit, selected
                     selectedRow.bringIntoView()
                 }
             }
-            Column(Modifier.fillMaxWidth().weight(1f).navigationBarsPadding().padding(bottom = 6.dp)
+            Column(Modifier.fillMaxWidth().weight(1f).padding(bottom = 6.dp)
                 .verticalScroll(rememberScrollState()).padding(vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                if (query.isBlank()) {
+                    BuildInfo { show(Panel.About) }
+                    Spacer(Modifier.height(8.dp))
+                }
                 entries.forEach { item ->
                     NavigationDrawerItem(label = { Text(item.label, maxLines = 2, overflow = TextOverflow.Ellipsis) },
                         icon = { Icon(item.icon, null, Modifier.size(22.dp)) }, selected = selected == item.panel,
@@ -283,10 +278,6 @@ private fun SettingsIndex(query: String, changeQuery: (String) -> Unit, selected
                             selectedIconColor = MaterialTheme.colorScheme.onPrimary, selectedTextColor = MaterialTheme.colorScheme.onPrimary))
                 }
                 if (entries.isEmpty()) Foot("No matching settings", Modifier.padding(12.dp))
-                if (query.isBlank()) {
-                    Spacer(Modifier.height(12.dp))
-                    BuildInfo { show(Panel.About) }
-                }
             }
         }
         return

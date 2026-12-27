@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
+import com.pauldavis.crest.model.Kind
 import com.pauldavis.crest.ui.*
 import com.pauldavis.crest.web.*
 
@@ -171,7 +172,10 @@ private fun BrowserContent(model: BrowserModel, pages: WebPool) {
         return
     }
     LaunchedEffect(model.recovery) { if (!model.recovery) pages.sweepOrphans(model.allSpaces) }
-    LaunchedEffect(model.allSpaces) { pages.prune(model.allSpaces) }
+    LaunchedEffect(model.allSpaces) {
+        pages.prune(model.allSpaces)
+        model.pruneSettings()
+    }
     Box(Modifier.fillMaxSize().background(Ink)) {
         if (model.recovery) {
             AlertDialog(onDismissRequest = {}, title = { Heading("Couldn’t open your session", 22) },
@@ -197,10 +201,18 @@ private fun BrowserContent(model: BrowserModel, pages: WebPool) {
 private fun BrowserWindow(model: BrowserModel, pages: WebPool) {
     val overlay = model.overlay
     val active = pages.current
+    val wide = LocalWindowPlan.current.wide
+    val settings = model.visibleTab?.takeIf { it.kind == Kind.Settings }
+    LaunchedEffect(wide, overlay, settings?.id) { model.adaptSettings(wide) }
     val speed = if (model.prefs.reduceMotion) 0 else 245
     BackHandler(enabled = !model.setup && (model.visiblePage || model.privateMode || overlay != null)) {
         when {
             overlay != null -> model.dismiss()
+            settings != null -> {
+                val navigation = model.settingsFor(settings.id)
+                if (navigation.path.size > 1) navigation.path = navigation.path.dropLast(1)
+                else model.close(settings.id)
+            }
             model.finding -> { model.finding = false; active?.view?.clearMatches() }
             model.visiblePage && active?.canBack == true -> active.view.goBack()
             model.visiblePage -> model.showTabs()

@@ -75,33 +75,6 @@ class WindowPlanTest {
         assertEquals(1f, WindowPlan(Layout.Expanded).contentScale(828f, 920f), 0f)
     }
 
-    @Test fun settingsIsCenteredWithNavigationAndControlsClearOfTheActualCrease() {
-        for (hinge in listOf(Hinge(true, 383f, 397f), Hinge(true, 445f, 445f, false),
-                Hinge(false, 352f, 374f))) {
-            val width = 866f
-            val height = 848f
-            val plan = WindowPlan.measure(width, height, false, hinge)
-            val frame = plan.settingsFrame(width, height, 12f, 44f)
-            val outer = if (hinge.vertical) (width - frame.width) / 2 else height - frame.height + WindowPlan.SETTINGS_HANDLE
-            val edgeSpace = if (hinge.vertical) 4f else 10f
-            assertEquals(hinge.start - edgeSpace, outer + frame.index, .01f)
-            assertEquals(hinge.end + edgeSpace, outer + frame.index + frame.gutter, .01f)
-            if (hinge.vertical) assertEquals(hinge.end - hinge.start + 26f, frame.gutter + 18f, .01f)
-            assertEquals(!hinge.vertical, frame.stacked)
-            if (!hinge.separates) assertEquals(Layout.Expanded, plan.layout)
-            assertEquals(frame, WindowPlan.measure(width, height, true, hinge, 290f).settingsFrame(width, height, 12f, 44f))
-        }
-    }
-
-    @Test fun flatSettingsWithoutAHingeUsesABoundedWideDialog() {
-        val frame = WindowPlan(Layout.Expanded).settingsFrame(1570f, 1010f)
-        assertEquals(640f, frame.width, 0f)
-        assertEquals(757.5f, frame.height, 0f)
-        assertEquals(256f, frame.index, 0f)
-        assertEquals(1f, frame.gutter, 0f)
-        assertFalse(frame.stacked)
-    }
-
     @Test fun wideSetupKeepsBothPanesClearOfTheActualFold() {
         for (fold in listOf(Hinge(true, 370f, 398f), Hinge(true, 448f, 448f, false), Hinge(false, 410f, 424f))) {
             val plan = WindowPlan.measure(850f, 898f, true, fold)
@@ -140,11 +113,6 @@ class WindowPlanTest {
             assertEquals(original.sidebar, resized.resizeBy(865f, 316f, if (right) -500f else 500f), .01f)
             assertEquals(365f, WindowPlan.measure(865f, 905f, right, null, 365f, 316f).tabListWidth, .01f)
         }
-    }
-
-    @Test fun wideSettingsHasASingleCompactHeaderAndFullTouchTargets() {
-        assertEquals(64f, WindowPlan.SETTINGS_HANDLE + WindowPlan.SETTINGS_TITLE, .01f)
-        assertTrue(WindowPlan.SETTINGS_TITLE >= 48f)
     }
 
     @Test fun outdatedHingeIsIgnoredDuringConfigurationChange() {

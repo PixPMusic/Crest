@@ -90,7 +90,7 @@ fun BrowserOverlays(overlay: Overlay) {
         Overlay.Translate -> TranslationSheet()
         Overlay.Site -> SiteData()
         Overlay.BackHistory, Overlay.ForwardHistory -> NavigationHistory(overlay == Overlay.ForwardHistory)
-        is Overlay.Settings -> SettingsSheet(overlay.panel)
+        is Overlay.Settings -> if (!LocalWindowPlan.current.wide) SettingsContent(overlay)
         is Overlay.Palette -> Unit // Drawn inline by BrowserWindow for keyboard and focus handling.
     }
 }
@@ -309,6 +309,12 @@ private fun TabMenu(tab: Tab) {
     fun place(placement: Placement, folder: String? = null) {
         model.editSpace { it.place(tab.id, placement, folder) }
         model.dismiss()
+    }
+    if (tab.kind == Kind.Settings) {
+        MenuSheet("Settings", model::dismiss) {
+            Option("Close Tab", Icons.Rounded.Close) { model.close(tab.id) }
+        }
+        return
     }
     TabContextMenu(tab, preview, submenu.isEmpty()) {
         if (submenu.isNotEmpty()) {

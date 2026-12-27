@@ -41,6 +41,7 @@ import androidx.compose.ui.text.input.*
 import androidx.compose.ui.text.style.*
 import androidx.compose.ui.unit.*
 import com.pauldavis.crest.Overlay
+import com.pauldavis.crest.model.Kind
 import com.pauldavis.crest.model.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -350,7 +351,8 @@ internal fun PaneAlert(cancel: () -> Unit, title: @Composable () -> Unit, text: 
     val display = LocalWindowInfo.current.containerSize
     val density = LocalDensity.current
     val overlay = browser.overlay
-    val onSidebar = !forPage && overlay !is Overlay.Settings && overlay !is Overlay.Peek &&
+    val onSidebar = !forPage && !(overlay == null && browser.visibleTab?.kind == Kind.Settings) &&
+        overlay !is Overlay.Settings && overlay !is Overlay.Peek &&
         overlay !is Overlay.DownloadRequest && overlay != Overlay.Site
     val target = if (crease == null) Modifier else {
         val width = display.width / density.density

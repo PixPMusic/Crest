@@ -23,7 +23,12 @@ enum class Panel {
 
 sealed interface Overlay {
     data class Palette(val editing: Boolean = false) : Overlay
-    data class Settings(val panel: Panel? = null) : Overlay
+    class Settings(initial: Panel? = null) : Overlay {
+        var path by mutableStateOf(listOfNotNull(initial))
+        var query by mutableStateOf("")
+        var selectedSpace by mutableStateOf<String?>(null)
+        var previousTab: String? = null
+    }
     data class Library(val page: LibraryPage = LibraryPage.All) : Overlay
     data class TabActions(val id: String) : Overlay
     data class FolderActions(val id: String) : Overlay
@@ -83,6 +88,7 @@ class BrowserModel(app: Application) : AndroidViewModel(app) {
         private set
     var setup by mutableStateOf(false)
     var overlay by mutableStateOf<Overlay?>(null)
+    private val settingsTabs = mutableMapOf<String, Overlay.Settings>()
     var selection by mutableStateOf<Set<String>?>(null)
         private set
     var lastInteraction = now()
@@ -175,6 +181,35 @@ class BrowserModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    // Keep Settings navigation local to its tab, outside the persisted workspace.
+    fun settingsFor(id: String) = settingsTabs.getOrPut(id) { Overlay.Settings() }
+
+    fun adaptSettings(wide: Boolean) {
+        val request = overlay as? Overlay.Settings
+        val current = visibleTab
+        if (wide && request != null) {
+            val target = space.tabs.firstOrNull { it.kind == Kind.Settings }
+                ?: Tab(kind = Kind.Settings, title = "Settings")
+            val navigation = settingsTabs.getOrPut(target.id) { request }
+            if (navigation !== request && request.path.isNotEmpty()) {
+                navigation.path = request.path
+                navigation.query = request.query
+                navigation.selectedSpace = request.selectedSpace
+            }
+            if (current?.id != target.id) navigation.previousTab = current?.id
+            resetChrome()
+            update { it.change(space.id) { s -> s.add(target, first = prefs.newTabFirst) }.copy(showingPage = true) }
+        } else if (!wide && overlay == null && current?.kind == Kind.Settings) {
+            val sheet = settingsFor(current.id)
+            close(current.id)
+            overlay = sheet
+        }
+    }
+
+    fun pruneSettings() {
+        settingsTabs.keys.removeAll { id -> allSpaces.none { it.tab(id) != null } }
+    }
+
     fun editSpace(id: String = space.id, change: (Space) -> Space) = update { it.change(id, change) }
     fun editTab(id: String, change: (Tab) -> Tab) = editSpace { it.changeTab(id, change) }
     fun preferences(change: (Preferences) -> Preferences) = update { it.copy(settings = change(it.settings)) }
@@ -238,9 +273,8 @@ class BrowserModel(app: Application) : AndroidViewModel(app) {
 
     fun select(id: String, inSpace: String = space.id) {
         val selected = session.spaces.find { it.id == inSpace }?.tab(id) ?: return
-        if (selected.kind == Kind.Settings) {
-            overlay = Overlay.Settings()
-            return
+        if (selected.kind == Kind.Settings && id != tab?.id) {
+            settingsFor(id).previousTab = visibleTab?.takeIf { inSpace == space.id }?.id
         }
         resetChrome()
         update { it.change(inSpace) { s -> s.select(id) }.copy(activeId = inSpace, showingPage = true) }
@@ -323,6 +357,15 @@ class BrowserModel(app: Application) : AndroidViewModel(app) {
     fun close(id: String, unload: Boolean = false) {
         val item = space.tab(id) ?: return
         resetChrome()
+        if (item.kind == Kind.Settings) {
+            val previous = settingsTabs.remove(id)?.previousTab
+            editSpace { space ->
+                val remaining = space.remove(setOf(id), archiveTabs = false)
+                if (space.selectedId == id && previous != null) remaining.select(previous) else remaining
+            }
+            if (tab == null) showTabs()
+            return
+        }
         if (unload && item.placement != Placement.Open && (prefs.keepSaved || item.placement == Placement.Pinned)) {
             val reset = if (item.placement == Placement.Pinned) prefs.resetPins else prefs.resetSaved
             editSpace { s ->

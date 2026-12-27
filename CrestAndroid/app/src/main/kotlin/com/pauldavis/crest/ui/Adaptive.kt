@@ -2,8 +2,7 @@
 // Based on CrestMobile and CrestCore, copyright 2026 Paul Davis.
 package com.pauldavis.crest.ui
 
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.ViewSidebar
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.*
@@ -213,14 +212,19 @@ fun AdaptiveWorkspace(speed: Int) {
                     androidx.compose.animation.AnimatedVisibility(showPage, enter = fadeIn(tween(speed)) + scaleIn(tween(speed), initialScale = .91f),
                         exit = fadeOut(tween(speed)) + scaleOut(tween(speed), targetScale = .91f)) {
                         val tab = model.visibleTab
-                        if (wide && (tab == null || tab.kind == Kind.Start || tab.asleep)) ExpandedStart(tab)
-                        else if (tab != null) BrowserPage(tab)
+                        when {
+                            tab?.kind == Kind.Settings -> if (wide) key(tab.id) {
+                                SettingsContent(model.settingsFor(tab.id), tab.id)
+                            }
+                            wide && (tab == null || tab.kind == Kind.Start || tab.asleep) -> ExpandedStart(tab)
+                            tab != null -> BrowserPage(tab)
+                        }
                     }
-                    if (panes != null && !sideControls && !showSide && !spread && bar == null && palette == null) {
+                    if (panes != null && !sideControls && !showSide && !spread && bar == null &&
+                        palette == null && model.visibleTab?.kind != Kind.Settings) {
                         ActionSurface(Modifier.align(if (plan.right) AbsoluteAlignment.BottomRight else AbsoluteAlignment.BottomLeft)
                             .padding(10.dp)) {
-                            Glyph(if (plan.right) Icons.AutoMirrored.Rounded.KeyboardArrowLeft else Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                                "Show sidebar", click = panes.toggle)
+                            Glyph(Icons.AutoMirrored.Outlined.ViewSidebar, "Show sidebar", click = panes.toggle)
                         }
                     }
                     androidx.compose.animation.AnimatedVisibility(palette != null, enter = fadeIn(tween(speed)) +
