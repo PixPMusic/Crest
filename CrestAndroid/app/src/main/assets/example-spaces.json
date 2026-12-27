@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "spaces": [
+    {
+      "id": "f464d2a1-0403-4250-8a2f-000000000001",
+      "name": "Research",
+      "look": {
+        "name": "Moon",
+        "colors": [
+          1976645,
+          3100286
+        ],
+        "accent": 16512486,
+        "field": 5938120,
+        "symbol": "Moon",
+        "shape": "Circle",
+        "angle": 90,
+        "texture": 0,
+        "text": "Automatic",
+        "gradient": "Linear",
+        "pattern": "Solid",
+        "intensity": 1,
+        "scale": 1,
+        "border": false
+      },
+      "folders": [
+        {
+          "id": "f464d2a1-0403-4250-8a2f-000000000002",
+          "name": "Reference",
+          "placement": "Open",
+          "expanded": true
+        }
+      ],
+      "tabs": [
+        {
+          "id": "f464d2a1-0403-4250-8a2f-000000000003",
+          "kind": "Web",
+          "url": "https://www.w3.org/standards/",
+          "title": "Web Standards | W3C",
+          "placement": "Open",
+          "lastUsed": 1797636000000,
+          "folderId": "f464d2a1-0403-4250-8a2f-000000000002",
+          "splitId": "f464d2a1-0403-4250-8a2f-000000000005",
+          "splitWeight": 0.55
+        },
+        {
+          "id": "f464d2a1-0403-4250-8a2f-000000000004",
+          "kind": "Web",
+          "url": "https://example.com/",
+          "title": "Example Domain",
+          "placement": "Open",
+          "lastUsed": 1797636000000,
+          "folderId": "f464d2a1-0403-4250-8a2f-000000000002",
+          "splitId": "f464d2a1-0403-4250-8a2f-000000000005",
+          "splitWeight": 0.45
+        },
+        {
+          "id": "f464d2a1-0403-4250-8a2f-000000000006",
+          "kind": "Web",
+          "url": "https://www.iana.org/help/example-domains",
+          "title": "IANA example domains",
+          "placement": "Saved",
+          "lastUsed": 1797636000000,
+          "root": "https://www.iana.org/help/example-domains",
+          "asleep": true
+        },
+        {
+          "id": "f464d2a1-0403-4250-8a2f-000000000007",
+          "kind": "Web",
+          "url": "https://example.org/",
+          "title": "Example.org",
+          "placement": "Pinned",
+          "lastUsed": 1797636000000,
+          "root": "https://example.org/",
+          "asleep": true
+        }
+      ],
+      "splitStyles": {
+        "f464d2a1-0403-4250-8a2f-000000000005": {
+          "title": "Standards",
+          "tint": 6466008,
+          "collapsed": false
+        }
+      }
+    }
+  ]
+}

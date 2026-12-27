@@ -23,7 +23,7 @@ FRAGMENT_DIRECTORY = "changes"
 # commit against a parent that still has it.
 LEGACY_CATALOG_PATH = "Documentation/ReleaseNotes.json"
 SUPPORTED_CATEGORIES = ("new", "improved", "fixed", "internal")
-PLATFORMS = ("mac", "ios", "windows", "linux")
+PLATFORMS = ("mac", "ios", "windows", "linux", "android")
 RELEASE_SECTIONS = ("added", "changed", "fixed", "security", "removed", "upgrading")
 ENTRY_ID = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 
