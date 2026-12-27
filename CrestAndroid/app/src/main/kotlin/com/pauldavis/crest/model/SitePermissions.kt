@@ -16,7 +16,7 @@ enum class SiteDecision { Ask, Allow, Block }
 object SitePermissions {
     fun origin(url: String): String? {
         if (!url.startsWith("https://", true) || !Address.isWeb(url)) return null
-        val uri = URI(url)
+        val uri = URI(Address.direct(url) ?: return null)
         val host = uri.host?.lowercase(Locale.ROOT) ?: return null
         val port = when (uri.port) {
             -1, 443 -> ""

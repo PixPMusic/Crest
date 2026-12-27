@@ -19,6 +19,7 @@ class SitePermissionsTest {
 
     @Test fun onlyTheSameSecureOriginIsEligible() {
         assertEquals(site, SitePermissions.origin("https://EXAMPLE.COM:443/path"))
+        assertEquals(site, SitePermissions.origin("$site/path?q=a|b%"))
         assertEquals(SiteDecision.Allow, SitePermissions.decide(allowed, page, "$site:443/", camera))
         for (other in listOf("http://example.com", "$site:8443", "https://sub.example.com", "https://example.org",
                  "https://example.com.evil.invalid", "data:text/plain,demo", "about:blank", "https://actor@example.com")) {

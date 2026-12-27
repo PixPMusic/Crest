@@ -28,12 +28,22 @@ object Address {
         return template.replace("%s", URLEncoder.encode(value, "UTF-8"))
     }
 
+    // Browser URLs can contain literal punctuation in their path, query or
+    // fragment. Never repair the authority or reinterpret a user-info field.
+    private val unescaped = Regex("""[{}|^`"<>]|%(?![0-9a-fA-F]{2})""")
+    private fun parsed(raw: String): URI? = runCatching {
+        val suffix = raw.indexOfAny(charArrayOf('/', '?', '#'), raw.indexOf("://") + 3)
+        if (suffix < 0) URI(raw) else URI(raw.take(suffix) + unescaped.replace(raw.drop(suffix)) {
+            "%" + it.value.first().code.toString(16).uppercase(Locale.ROOT)
+        })
+    }.getOrNull()
+
     fun direct(input: String): String? {
         val text = input.trim()
         if (text.isBlank() || text.any { it.isWhitespace() }) return null
         val explicit = web.containsMatchIn(text)
         val raw = if (explicit) text else "https://$text"
-        val parsed = runCatching { URI(raw) }.getOrNull() ?: return null
+        val parsed = parsed(raw) ?: return null
         if (parsed.rawUserInfo != null || parsed.port > 65535) return null
         val host = parsed.host ?: run {
             val unicode = parsed.rawAuthority ?: return null
@@ -51,7 +61,7 @@ object Address {
     }
 
     fun isWeb(url: String) = url.length <= 8192 && web.containsMatchIn(url) && (direct(url)?.length ?: Int.MAX_VALUE) <= 8192
-    fun host(url: String) = runCatching { URI(url).host }.getOrNull().orEmpty().lowercase(Locale.ROOT)
+    fun host(url: String) = parsed(url)?.host.orEmpty().lowercase(Locale.ROOT)
     fun display(url: String, full: Boolean = false): String =
         if (full) url else host(url).removePrefix("www.").ifEmpty { url }
 

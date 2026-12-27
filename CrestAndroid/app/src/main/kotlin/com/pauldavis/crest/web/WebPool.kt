@@ -18,12 +18,16 @@ import androidx.compose.runtime.*
 import androidx.core.graphics.createBitmap
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.lifecycleScope
 import androidx.webkit.ProfileStore
 import androidx.webkit.WebViewCompat
 import com.pauldavis.crest.BrowserModel
 import com.pauldavis.crest.Overlay
 import com.pauldavis.crest.PrivateWebView
 import com.pauldavis.crest.model.*
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import java.io.ByteArrayInputStream
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -32,7 +36,7 @@ val LocalPages = staticCompositionLocalOf<WebPool> { error("Missing WebView owne
 data class PageError(val address: String, val message: String)
 
 class LivePage(val view: WebView, val spaceId: String, val tabId: String, val profile: String,
-               val isolated: Boolean, val dark: Boolean, transient: Boolean) {
+               val isolated: Boolean, val dark: Boolean, transient: Boolean, val popup: Boolean = false) {
     var transient = transient
         private set
 
@@ -177,11 +181,11 @@ class WebPool(
         if (!activity.isChangingConfigurations) knownProfiles.filter { it.startsWith("temporary-") }.forEach(::discardProfile)
     }
 
-    fun acquire(space: Space, tab: Tab, dark: Boolean, transient: Boolean = false): LivePage {
+    fun acquire(space: Space, tab: Tab, dark: Boolean, transient: Boolean = false, popup: Boolean = false): LivePage {
         val name = profileName(space)
         check(profiles)
         pages[tab.id]?.let {
-            if (it.spaceId == space.id && it.profile == name && it.dark == dark && !it.destroyed) {
+            if (it.spaceId == space.id && it.profile == name && (it.dark == dark || it.popup && it.transient) && !it.destroyed) {
                 it.lastUse = now()
                 return it
             }
@@ -200,11 +204,11 @@ class WebPool(
         val view = if (space.privateMode) PrivateWebView(context) else WebView(context)
         WebProfiles.attach(view, space)
         if (profiles) knownProfiles += name
-        val page = LivePage(view, space.id, tab.id, name, space.privateMode, dark, transient)
+        val page = LivePage(view, space.id, tab.id, name, space.privateMode, dark, transient, popup)
         pages[tab.id] = page
         configure(page, space, tab, model.prefs)
         attachClients(page)
-        if (Address.isWeb(tab.url)) view.loadUrl(tab.url)
+        if (!popup && Address.isWeb(tab.url)) view.loadUrl(tab.url)
         return page
     }
 
@@ -269,6 +273,7 @@ class WebPool(
         view.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(v: WebView, request: WebResourceRequest): Boolean {
                 val url = request.url.toString()
+                if (page.popup && url == "about:blank") return false
                 if (!Address.isWeb(url)) {
                     if (request.isForMainFrame && active()) model.tell("This link can’t be opened in the browser.")
                     return true
@@ -373,20 +378,29 @@ class WebPool(
                 }, params)
             }
             override fun onCreateWindow(v: WebView, dialog: Boolean, gesture: Boolean, result: Message): Boolean {
-                if (!gesture || !active()) return false
-                val child = WebView(activity)
-                WebViewCompat.setProfile(child, page.profile)
-                child.webViewClient = object : WebViewClient() {
-                    override fun shouldOverrideUrlLoading(v: WebView, request: WebResourceRequest): Boolean {
-                        val url = request.url.toString()
-                        if (active() && Address.isWeb(url)) model.addTab(Tab.web(url), model.prefs.followNewTabs)
-                        v.post { v.destroy() }
-                        return true
-                    }
-                }
-                (result.obj as WebView.WebViewTransport).webView = child
+                if (!gesture || !active() || page.transient || v !== view || !v.isShown || !v.hasWindowFocus() ||
+                    activity.isFinishing || activity.isDestroyed || model.setup || model.recovery ||
+                    model.overlay != null || access.prompt != null || profileName(model.space) != page.profile) return false
+                val transport = result.obj as? WebView.WebViewTransport ?: return false
+                val owner = activity as? LifecycleOwner ?: return false
+                // Give Chromium the very view the Quick Window displays. Chromium
+                // owns its first navigation, POST body and window.opener connection.
+                val window = Overlay.Peek("about:blank", external = true)
+                val child = acquire(model.space, window.tab, page.dark, transient = true, popup = true)
+                model.overlay = window
+                transport.webView = child.view
                 result.sendToTarget()
+                // A popup can close before Compose attaches it to a frame. In that
+                // case AndroidView.onRelease will never run.
+                owner.lifecycleScope.launch {
+                    snapshotFlow { (model.overlay as? Overlay.Peek)?.tab?.id }.first { it != child.tabId }
+                    if (child.transient && pages[child.tabId] === child && child.view.parent == null) release(child.tabId)
+                }
                 return true
+            }
+            override fun onCloseWindow(window: WebView) {
+                if (window === view && page.popup && page.transient && !page.destroyed &&
+                    (model.overlay as? Overlay.Peek)?.tab?.id == page.tabId) model.overlay = null
             }
         }
     }

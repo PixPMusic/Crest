@@ -117,6 +117,16 @@ class BrowserModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun maintainWorkspace() {
+        if (!ready || recovery) return
+        val time = now()
+        val next = normal.copy(spaces = normal.spaces.map { it.clear(keepCurrent = true, at = time).retain(time) })
+        if (next != normal) {
+            normal = next
+            writes.trySend(next)
+        }
+    }
+
     fun recover() {
         val file = File(getApplication<Application>().filesDir, "session.json")
         if (file.exists() && !file.renameTo(File(file.parentFile, "recovery-${now()}.json"))) {

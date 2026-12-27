@@ -103,7 +103,7 @@ fun GettingStarted(bottomBar: Boolean) {
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
                     lessonPanel(Modifier.fillMaxWidth())
-                    Practice(practice, card, { practice = it }, { addFolder(false) })
+                    Practice(practice, card, { practice = it }, { addFolder(false) }, Modifier.height(470.dp))
                 }
             }
         }
@@ -127,7 +127,7 @@ fun GettingStarted(bottomBar: Boolean) {
 
 @Composable
 private fun Practice(space: Space, fill: Color, update: (Space) -> Unit, addFolder: () -> Unit,
-                     modifier: Modifier = Modifier.height(470.dp)) {
+                     modifier: Modifier = Modifier) {
     var menu by remember { mutableStateOf<String?>(null) }
     fun newTab() = update(space.add(Tab(title = "Example tab")))
     val shape = RoundedCornerShape(20.dp)

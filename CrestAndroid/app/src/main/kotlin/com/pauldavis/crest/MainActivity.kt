@@ -16,6 +16,11 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.activity.viewModels
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -78,6 +83,14 @@ class MainActivity : ComponentActivity() {
                 fileRequest = null
                 model.tell("No file picker found.")
             }.isSuccess
+        }
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                while (true) {
+                    model.maintainWorkspace()
+                    delay(60_000)
+                }
+            }
         }
         if (savedInstanceState == null) handle(intent)
         setContent {

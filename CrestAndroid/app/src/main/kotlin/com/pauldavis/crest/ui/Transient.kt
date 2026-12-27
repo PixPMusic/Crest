@@ -82,20 +82,24 @@ fun Peek(request: Overlay.Peek) {
     val tab = request.tab
     val current = pool.get(tab.id)
     val address = current?.address?.takeIf(Address::isWeb) ?: tab.url
+    val hasAddress = Address.isWeb(address)
     var expanded by remember { mutableStateOf(false) }
     var pickSpace by remember { mutableStateOf(false) }
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { shown = true }
-    fun record(): Tab {
+    fun record(): Tab? {
         val live = pool.get(tab.id)
-        return tab.copy(url = live?.address?.takeIf(Address::isWeb) ?: tab.url,
+        val url = live?.address?.takeIf(Address::isWeb) ?: tab.url.takeIf(Address::isWeb) ?: return null
+        return tab.copy(url = url,
             title = live?.title?.ifBlank { tab.title } ?: tab.title)
     }
     fun closeWindow(reason: String = "Closed") {
         if (model.overlay !== request) return
         if (request.external && !model.privateMode && request.prompt == null) {
-            val archived = Archived(record(), reason = reason)
-            model.editSpace { it.copy(archive = (listOf(archived) + it.archive).take(500)) }
+            record()?.let { entry ->
+                val archived = Archived(entry, reason = reason)
+                model.editSpace { it.copy(archive = (listOf(archived) + it.archive).take(500)) }
+            }
         }
         model.dismiss()
     }
@@ -106,7 +110,7 @@ fun Peek(request: Overlay.Peek) {
             model.navigate(address)
             return
         }
-        model.addTab(record())
+        model.addTab(record() ?: return)
         if (model.tab?.id == tab.id) page.promote()
     }
     val prompt = request.prompt
@@ -144,26 +148,29 @@ fun Peek(request: Overlay.Peek) {
                         Glyph(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, "Back", enabled = current?.canBack == true) { current?.view?.goBack() }
                         Glyph(Icons.AutoMirrored.Rounded.KeyboardArrowRight, "Forward", enabled = current?.canForward == true) { current?.view?.goForward() }
                         Glyph(Icons.Rounded.Refresh, "Reload") { current?.view?.reload() }
-                        Glyph(Icons.Outlined.Share, "Share") { context.shareAddress(model, address, current?.title.orEmpty()) }
+                        Glyph(Icons.Outlined.Share, "Share", enabled = hasAddress) {
+                            record()?.let { context.shareAddress(model, it.url, it.title) }
+                        }
                         Box {
-                            Glyph(Icons.AutoMirrored.Outlined.OpenInNew, "Open in Space") { pickSpace = true }
+                            Glyph(Icons.AutoMirrored.Outlined.OpenInNew, "Open in Space", enabled = hasAddress) { pickSpace = true }
                             DropdownMenu(pickSpace, { pickSpace = false }) {
                                 model.session.orderedSpaces.forEach { space ->
                                     DropdownMenuItem(text = { Text(space.label) }, leadingIcon = { SpaceMark(space.look, 24.dp) }, onClick = {
                                         pickSpace = false
+                                        val target = record() ?: return@DropdownMenuItem
                                         if (model.prefs.rememberRoute && request.external) model.preferences { prefs ->
-                                            val host = Address.host(address)
+                                            val host = Address.host(target.url)
                                             prefs.copy(routes = prefs.routes.filterNot { it.host == host } + Route(host, space.id))
                                         }
                                         if (space.id == model.space.id) keep() else {
                                             model.showSpace(space.id)
-                                            model.navigate(address)
+                                            model.navigate(target.url)
                                         }
                                     })
                                 }
                             }
                         }
-                        TextButton(::keep) { Text("Keep Tab") }
+                        TextButton(::keep, enabled = hasAddress) { Text("Keep Tab") }
                     }
                 }
             }
