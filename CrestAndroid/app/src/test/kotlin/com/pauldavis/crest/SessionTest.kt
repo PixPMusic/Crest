@@ -125,6 +125,8 @@ class SessionTest {
     @Test fun malformedAddressesAreNotSentToASearchProviderOrSaved() {
         val session = Session()
         assertNull(session.resolve("user:password@example.org"))
+        assertEquals("https://www.google.com/search?q=site%3Aexample.org+contact%40example.org",
+            Address.fromInput("site:example.org contact@example.org", Engine.Google))
         assertNull(session.resolve("https://user:password@example.org"))
         assertNull(session.resolve("HTTP://user:password@not a host"))
         val oversized = "https://example.org/?q=" + "[".repeat(3000)

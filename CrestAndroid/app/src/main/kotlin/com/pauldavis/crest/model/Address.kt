@@ -20,7 +20,7 @@ enum class Engine(val label: String, val template: String) {
 
 object Address {
     private val web = Regex("^https?://", RegexOption.IGNORE_CASE)
-    private val rejectedAddress = Regex("""^(?:https?:|[^/\s?#@:]*:[^/?#]*@)""", RegexOption.IGNORE_CASE)
+    private val rejectedAddress = Regex("""^(?:https?:|[^/\s?#@:]*:[^/\s?#]*@)""", RegexOption.IGNORE_CASE)
 
     fun fromInput(input: String, engine: Engine, custom: String? = null): String? {
         val value = input.trim()
