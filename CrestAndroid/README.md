@@ -14,8 +14,10 @@ The optimized development APK at `app/build/outputs/apk/local/app-local.apk` use
 
 ## Workspace
 
-The Android view model holds the live UI session, including device settings, history and WebView controls. It submits ordinary workspace edits to CrestCore through JNI. The app saves the resulting checkpoint and device state together. Private windows stay in memory. This port does not implement cross-device sync.
+The Android view model holds the live UI session, including device settings, history and WebView controls. It submits ordinary workspace edits to CrestCore through JNI. The app saves the resulting checkpoint and device state together. Private windows and changes to their settings stay in memory until you leave Private Browsing. This port does not implement cross-device sync.
 
 In Settings → Advanced, import a Crest Browser Data or Crest Spaces file or export a local Crest Spaces file. Imports create new copies. The transfer includes web tabs, folders, pins and compatible splits. It excludes history, credentials, cookies and private sessions.
+
+Android handles public HTTP and HTTPS downloads through DownloadManager. The browser does not send profile cookies with these requests. Downloads that require sign-in can fail or return a login page.
 
 See the [license](../LICENSE), [third-party credits](THIRD_PARTY_NOTICES.md) and [trademarks](../TRADEMARKS.md).

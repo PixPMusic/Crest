@@ -16,6 +16,15 @@ class UndoRemovalTest {
     private val group = base.selected!!.splitId!!
     private val space = base.styleSplit(group) { it.copy(title = "First pair", tint = 0x4491ab) }
 
+    @Test fun bulkRemovalPreservesTheEntireUndoAndExistingArchive() {
+        val tabs = List(501) { Tab.web("https://example.org/$it") }
+        val ids = tabs.mapTo(hashSetOf()) { it.id }
+        val before = Space(tabs = tabs, selectedId = tabs.first().id, archive = listOf(Archived(a)))
+        val cleared = before.remove(ids)
+        assertEquals(502, cleared.archive.size)
+        assertEquals(before, cleared.undoRemoval(before, ids))
+    }
+
     @Test fun oneCardRestoresPositionStyleAndWidthsWithoutReplacingPageChanges() {
         val ids = setOf(a.id)
         val closed = space.remove(ids)

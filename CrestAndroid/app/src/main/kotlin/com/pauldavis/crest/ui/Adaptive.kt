@@ -194,8 +194,9 @@ fun AdaptiveWorkspace(speed: Int) {
     LaunchedEffect(model.tab?.id, model.tab?.lastUsed, floating, model.visiblePage) {
         if (floating && model.visiblePage) hidden = true
     }
-    BackHandler(wide && !plan.separated && !model.setup && model.overlay == null && !model.finding &&
-        ((!showSide && !floating) || (showSide && floating && (model.visiblePage || condensed)))) { hidden = !hidden }
+    // Only an overlay should take Back ahead of the current page's history.
+    BackHandler(floating && showSide && !model.setup && model.overlay == null && !model.finding &&
+        (model.visiblePage || condensed)) { hidden = true }
     CompositionLocalProvider(LocalPanes provides panes) {
         Box(Modifier.fillMaxSize().then(if (wide) Modifier.wear(model.space.look) else Modifier)) {
             if (showSide && !floating) Box(side.align(align).clipToBounds()) { Sidebar() }
@@ -211,7 +212,7 @@ fun AdaptiveWorkspace(speed: Int) {
                 Box(Modifier.fillMaxWidth().weight(1f).clip(shape)) {
                     androidx.compose.animation.AnimatedVisibility(showPage, enter = fadeIn(tween(speed)) + scaleIn(tween(speed), initialScale = .91f),
                         exit = fadeOut(tween(speed)) + scaleOut(tween(speed), targetScale = .91f)) {
-                        val tab = model.tab
+                        val tab = model.tab.takeIf { model.visiblePage }
                         if (wide && (tab == null || tab.kind == Kind.Start || tab.asleep)) ExpandedStart(tab)
                         else if (tab != null) BrowserPage(tab)
                     }

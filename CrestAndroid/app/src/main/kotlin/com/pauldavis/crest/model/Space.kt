@@ -85,7 +85,7 @@ data class Space(
         return copy(
             tabs = keep,
             selectedId = if (selectedId in ids) keep.maxByOrNull { it.lastUsed }?.id else selectedId,
-            archive = (closed + archive).take(500),
+            archive = closed + archive,
         ).normalizeSplits()
     }
 
@@ -198,17 +198,25 @@ data class Space(
 
     fun retain(time: Long): Space {
         fun fresh(stamp: Long, days: Int) = days == 0 || time - stamp < days * 86_400_000L
-        return copy(
-            history = history.filter { fresh(it.time, historyDays) },
+        return keepingHistory { fresh(it.time, historyDays) }.copy(
             archive = archive.filter { fresh(it.closed, archiveDays) },
             downloads = downloads.filter { fresh(it.time, downloadsDays) }
         )
+    }
+
+    fun keepingHistory(keep: (Visit) -> Boolean): Space {
+        val visits = history.filter(keep)
+        if (visits.size == history.size) return this
+        val hosts = visits.mapTo(hashSetOf()) { Address.host(it.url) }
+        return copy(history = visits, websites = websites.intersect(hosts))
     }
 
     fun visited(url: String, title: String, timestamp: Long = now()): Space {
         if (!saveHistory || privateMode || !Address.isWeb(url)) return this
         val previous = history.firstOrNull { it.url == url }
         val item = Visit(url, title, timestamp, (previous?.count ?: 0) + 1)
-        return copy(history = (listOf(item) + history.filterNot { it.url == url }).take(2000))
+        val visits = (listOf(item) + history.filterNot { it.url == url }).take(2000)
+        val host = Address.host(url)
+        return copy(history = visits, websites = if (host.isBlank()) websites else (websites + host).toList().takeLast(2000).toSet())
     }
 }

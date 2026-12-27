@@ -147,6 +147,7 @@ fun ClearData(space: Space, done: () -> Unit) {
     if (confirm) Confirm("Clear selected data?", "This cannot be undone.",
         "Clear", { confirm = false }) {
         model.editSpace(profile.id) { it.copy(history = if (options[0] in selected) emptyList() else it.history,
+            websites = if (options[0] in selected) emptySet() else it.websites,
             downloads = if (options[2] in selected) emptyList() else it.downloads,
             permissions = if (options[4] in selected) emptyMap() else it.permissions) }
         if (options[1] in selected) model.editSpace(space.id) { it.copy(archive = emptyList()) }

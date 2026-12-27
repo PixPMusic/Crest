@@ -368,10 +368,8 @@ class BrowserModel(app: Application) : AndroidViewModel(app) {
         val label = title.trim().take(512).ifBlank { if (item.url == url) item.title else Address.display(url) }
         update { current ->
             val changed = current.change(owner.id) { it.changeTab(tabId) { t -> t.copy(url = url, title = label) } }
-            if (record && !owner.privateMode) changed.change(owner.profileId) { profile ->
-                val host = Address.host(url)
-                val visited = if (prefs.saveHistory && owner.saveHistory) profile.visited(url, label) else profile
-                if (host.isBlank()) visited else visited.copy(websites = (visited.websites + host).toList().takeLast(2000).toSet())
+            if (record && !owner.privateMode && prefs.saveHistory && owner.saveHistory) {
+                changed.change(owner.profileId) { it.visited(url, label) }
             } else changed
         }
     }

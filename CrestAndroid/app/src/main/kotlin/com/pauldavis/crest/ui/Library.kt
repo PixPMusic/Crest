@@ -248,7 +248,7 @@ fun Library(initial: LibraryPage) {
     }
     if (confirm) Confirm("Clear History?", "Remove ${clearable.size} matching visits from ${space.label} and its shared history?",
         "Clear", { confirm = false }) {
-        model.editSpace(profile.id) { it.copy(history = it.history.filterNot { h -> h.url in clearable }) }
+        model.editSpace(profile.id) { it.keepingHistory { h -> h.url !in clearable } }
         confirm = false
     }
 }
@@ -272,7 +272,7 @@ private fun LibraryItem(item: Entry, grid: Boolean, status: String?) {
         when {
             item.closed != null -> model.editSpace { it.copy(archive = it.archive - item.closed) }
             item.file != null -> model.editSpace(model.profile.id) { it.copy(downloads = it.downloads - item.file) }
-            else -> model.editSpace(model.profile.id) { it.copy(history = it.history.filterNot { h -> h.url == item.url }) }
+            else -> model.editSpace(model.profile.id) { it.keepingHistory { h -> h.url != item.url } }
         }
         menu = false
     }

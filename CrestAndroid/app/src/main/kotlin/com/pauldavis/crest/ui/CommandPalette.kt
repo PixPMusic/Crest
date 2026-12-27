@@ -89,11 +89,11 @@ private fun suggestions(model: BrowserModel, text: String, editing: Boolean, rem
         results += Result(tab.label, if (prefs.showReasons) "Already open in ${space.label}" else Address.display(tab.url),
             "Switch to Tab", "Tabs", tab = tab) { model.select(tab.id, space.id) }
     }
-    val input = model.session.resolve(query)
+    val input = model.session.resolve(query) ?: return results
     val custom = prefs.provider(query) ?: prefs.custom?.takeIf { model.space.engine == null }
     val open = Result(if (url != null) Address.display(url) else "Search ${custom?.name ?: engine.label}",
         query, if (url != null) "Go" else "", icon = Icons.Outlined.Language, engine = if (url == null) engine else null) {
-        input?.let { model.navigate(it, editing) }
+        model.navigate(input, editing)
     }
     if (results.isEmpty() || prefs.preferTabs || results.first().icon == Icons.Rounded.Calculate) results += open
     else results.add(0, open)

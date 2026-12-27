@@ -53,8 +53,12 @@ fun LinkMenu(url: String) {
     MenuSheet(Address.display(url), model::dismiss) {
         Group {
             Option("Open in Peek", Icons.Outlined.Preview, detail = url) { model.overlay = Overlay.Peek(url) }
-            Option("Open in New Tab", Icons.Outlined.AddBox) { model.addTab(Tab.web(url)) }
-            Option("Open in Background", Icons.Outlined.Tab) { model.addTab(Tab.web(url), focus = false) }
+            Option("Open in New Tab", Icons.Outlined.AddBox) { model.addTab(Tab.web(url), focus = model.prefs.followNewTabs) }
+            if (model.prefs.followNewTabs) {
+                Option("Open in Background", Icons.Outlined.Tab) { model.addTab(Tab.web(url), focus = false) }
+            } else {
+                Option("Open and Switch to Tab", Icons.Outlined.Tab) { model.addTab(Tab.web(url)) }
+            }
             if (model.tab?.kind == Kind.Web && model.space.cards(model.tab!!.id).size < 4) Option("Open in Split View", Icons.Outlined.ViewWeek) {
                 val current = model.tab!!.id
                 val other = Tab.web(url)
@@ -98,7 +102,7 @@ fun Peek(request: Overlay.Peek) {
         if (request.external && !model.privateMode && request.prompt == null) {
             record()?.let { entry ->
                 val archived = Archived(entry, reason = reason)
-                model.editSpace { it.copy(archive = (listOf(archived) + it.archive).take(500)) }
+                model.editSpace { it.copy(archive = listOf(archived) + it.archive) }
             }
         }
         model.dismiss()

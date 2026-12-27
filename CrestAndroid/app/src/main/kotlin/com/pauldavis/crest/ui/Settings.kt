@@ -117,6 +117,7 @@ fun SettingsSheet(initial: Panel?) {
                     panel == Panel.General || panel == Panel.Privacy -> 32.dp
                     else -> 15.dp
                 }, bottom = 36.dp), verticalArrangement = Arrangement.spacedBy(if (wide) 14.dp else 22.dp)) {
+                if (model.privateMode) Foot("Changes here last until you leave Private Browsing.")
                 when (panel) {
                     Panel.General -> GeneralSettings()
                     Panel.Tabs -> TabSettings()

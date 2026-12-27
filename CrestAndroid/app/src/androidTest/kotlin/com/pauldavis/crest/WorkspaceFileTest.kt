@@ -42,6 +42,21 @@ class WorkspaceFileTest {
         }
     }
 
+    @Test fun oversizedEscapesAreRejectedBeforeTheNextCheckpoint() {
+        val file = File.createTempFile("crest-links-", ".json", context.cacheDir)
+        try {
+            val store = CoreWorkspaceStore(file)
+            val session = Session()
+            store.save(session)
+            assertNull(session.resolve("https://example.org/?q=" + "[".repeat(3000)))
+            val safe = requireNotNull(session.resolve("https://example.org/?q=[]"))
+            store.save(session.change(session.activeId) { it.add(Tab.web(safe)) })
+            assertEquals(safe, CoreWorkspaceStore(file).read().active.selected?.url)
+        } finally {
+            file.delete()
+        }
+    }
+
     @Test fun bundledExampleRoundTripsThroughAnAndroidFileAndImportsAsANewSpace() {
         val source = context.assets.open("example-spaces.json").use { WorkspaceDocument.read(it).asSession() }
         val original = source.active
@@ -75,7 +90,7 @@ class WorkspaceFileTest {
         val assets = context.assets
         for ((name, marker) in mapOf("NOTICE" to "Paul Davis", "LICENSE" to "Mozilla Public License",
             "TRADEMARKS.md" to "trademark policy", "THIRD_PARTY_NOTICES.md" to "Crest",
-            "AlloVariable-OFL.txt" to "SIL OPEN FONT LICENSE", "HeraldicArtworkCredits.txt" to "Lorc",
+            "DotNet-LICENSE.txt" to ".NET Foundation", "AlloVariable-OFL.txt" to "SIL OPEN FONT LICENSE", "HeraldicArtworkCredits.txt" to "Lorc",
             "Apache-2.0.txt" to "Apache License")) {
             val content = assets.open(name).bufferedReader().use { it.readText() }
             assertTrue(name, content.contains(marker, ignoreCase = true))

@@ -23,14 +23,16 @@ object Address {
     fun fromInput(input: String, engine: Engine, custom: String? = null): String? {
         val value = input.trim()
         if (value.isEmpty()) return null
-        direct(value)?.let { return it }
+        direct(value)?.let { return it.takeIf(::isWeb) }
+        // A rejected address (including embedded credentials) is never a search.
+        if (Regex("^https?:", RegexOption.IGNORE_CASE).containsMatchIn(value)) return null
         val template = custom?.takeIf { "%s" in it && isWeb(it.replace("%s", "test")) } ?: engine.template
-        return template.replace("%s", URLEncoder.encode(value, "UTF-8"))
+        return template.replace("%s", URLEncoder.encode(value, "UTF-8")).takeIf(::isWeb)
     }
 
     // Browser URLs can contain literal punctuation in their path, query or
     // fragment. Never repair the authority or reinterpret a user-info field.
-    private val unescaped = Regex("""[{}|^`"<>]|%(?![0-9a-fA-F]{2})""")
+    private val unescaped = Regex("""[\[\]{}|^`"<>]|%(?![0-9a-fA-F]{2})""")
     private fun parsed(raw: String): URI? = runCatching {
         val suffix = raw.indexOfAny(charArrayOf('/', '?', '#'), raw.indexOf("://") + 3)
         if (suffix < 0) URI(raw) else URI(raw.take(suffix) + unescaped.replace(raw.drop(suffix)) {

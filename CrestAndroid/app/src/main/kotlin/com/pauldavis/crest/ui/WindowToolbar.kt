@@ -41,7 +41,7 @@ private fun selectedWebPage(): LivePage? {
     val model = browser
     val pool = LocalPages.current
     return pool.current?.takeIf {
-        !it.destroyed && !it.transient && model.tab?.asleep == false &&
+        model.visiblePage && !it.destroyed && !it.transient && model.tab?.asleep == false &&
             it.spaceId == model.space.id && it.profile == pool.profileName(model.space)
     }
 }

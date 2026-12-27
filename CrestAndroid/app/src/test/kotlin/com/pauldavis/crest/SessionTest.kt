@@ -122,6 +122,29 @@ class SessionTest {
         assertEquals(s.activeId, s.deleteSpace(original.id).deleteSpace(target.id).activeId)
     }
 
+    @Test fun malformedAddressesAreNotSentToASearchProviderOrSaved() {
+        val session = Session()
+        assertNull(session.resolve("https://user:password@example.org"))
+        assertNull(session.resolve("HTTP://user:password@not a host"))
+        val oversized = "https://example.org/?q=" + "[".repeat(3000)
+        assertFalse(Address.isWeb(oversized))
+        assertNull(session.resolve(oversized))
+        assertEquals("https://[::1]/?q=%5B%5D", session.resolve("https://[::1]/?q=[]"))
+    }
+
+    @Test fun disablingHistoryAlsoSuppressesTheHostIndex() {
+        val space = Space(saveHistory = false).visited("https://example.org", "Example")
+        assertTrue(space.history.isEmpty())
+        assertTrue(space.websites.isEmpty())
+    }
+
+    @Test fun aHostLeavesTheIndexWithItsLastVisit() {
+        val both = Space().visited("https://example.org/1", "One").visited("https://example.org/2", "Two")
+        val one = both.keepingHistory { it.title == "One" }
+        assertEquals(setOf("example.org"), one.websites)
+        assertTrue(one.keepingHistory { false }.websites.isEmpty())
+    }
+
     @Test fun urlsAndSearchNeverLaunchArbitrarySchemes() {
         assertEquals("https://example.com", Address.direct("example.com"))
         assertEquals("http://localhost:8080/a", Address.direct("http://localhost:8080/a"))
