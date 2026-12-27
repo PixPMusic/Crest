@@ -21,8 +21,12 @@ public sealed record LinkToCopy(string Url) : Query<string> {
     internal override string Answer(CrestApp app) {
         LinkPreferences preferences;
         lock (app.Device.Gate) preferences = app.Device.Links;
-        return preferences.CleansCopiedLinks ? LinkTracking.Cleaned(Url, app.Filters.LinkTrackingFilters()) : Url;
+        return preferences.CleansCopiedLinks ? Cleaned(app.Filters.LinkTrackingFilters()) : Url;
     }
+
+    /// Platforms without a downloaded filter list use the same built-in
+    /// filters and redirect handling as the desktop app.
+    internal string Cleaned(ParameterFilterList? maintained = null) => LinkTracking.Cleaned(Url, maintained);
 
     #endregion
 }

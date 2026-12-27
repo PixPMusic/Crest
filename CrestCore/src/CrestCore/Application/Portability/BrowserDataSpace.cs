@@ -33,14 +33,20 @@ internal sealed record BrowserDataSpace(string Name, string Symbol, SpaceAccent 
     /// `ids`, folders in the order the sidebar lists them, a Start Page opened
     /// `now` when it holds no tab, and each history address once. Throws
     /// `ArchiveInvalid` for anything a Space would not keep.
-    public SpaceState Materialize(IIdSource ids, DateTimeOffset now) {
+    public SpaceState Materialize(IIdSource ids, DateTimeOffset now) => Materialize(ids, now, null);
+
+    /// An on-device edit keeps the identities of existing Spaces and their
+    /// contents. A browser-data import always takes the two-argument path.
+    internal SpaceState Materialize(IIdSource ids, DateTimeOffset now, Guid? localId) {
+        Guid Identity(Guid original) => localId.HasValue ? original : ids.Next();
+
         ArgumentNullException.ThrowIfNull(ids);
         Require(ImportText.IsKept(Name, SpaceCustomization.MaximumNameLength) && ImportText.IsKept(Symbol, ImportText.MaximumSymbol));
         Require(Folders.Count <= FolderTree.MaximumCount && Tabs.Count <= BrowserTabCollection.MaximumTabs
             && ArchivedTabs.Count <= BrowserTabCollection.MaximumTabs && History.Count <= HistoryEntryState.MaximumEntries);
 
         Dictionary<Guid, Guid> folderIds = [];
-        foreach (var folder in Folders) Require(folderIds.TryAdd(folder.Id, ids.Next()));
+        foreach (var folder in Folders) Require(folderIds.TryAdd(folder.Id, Identity(folder.Id)));
         var folders = Folders.Select(folder => folder.Materialize(folderIds[folder.Id], folder.ParentId is { } parent
             ? parent != folder.Id && folderIds.TryGetValue(parent, out var mapped) ? mapped : throw BrowserDataValue.Invalid()
             : null)).ToArray();
@@ -52,7 +58,7 @@ internal sealed record BrowserDataSpace(string Name, string Symbol, SpaceAccent 
         }
 
         Dictionary<Guid, Guid> splitIds = [];
-        foreach (var split in Tabs.Select(tab => tab.SplitGroupId).OfType<Guid>()) splitIds.TryAdd(split, ids.Next());
+        foreach (var split in Tabs.Select(tab => tab.SplitGroupId).OfType<Guid>()) splitIds.TryAdd(split, Identity(split));
         Dictionary<Guid, Guid> tabIds = [];
         List<TabState> tabs = [];
         var counts = new Dictionary<TabPlacement, int>();
@@ -60,7 +66,7 @@ internal sealed record BrowserDataSpace(string Name, string Symbol, SpaceAccent 
             Require(!tabIds.ContainsKey(tab.Id));
             counts[tab.Placement] = counts.GetValueOrDefault(tab.Placement) + 1;
             Require(tab.Placement.Holds(counts[tab.Placement]));
-            var kept = tab.Materialize(ids.Next(), folderIds, splitIds);
+            var kept = tab.Materialize(Identity(tab.Id), folderIds, splitIds);
             tabIds[tab.Id] = kept.Id;
             tabs.Add(kept);
         }
@@ -88,7 +94,7 @@ internal sealed record BrowserDataSpace(string Name, string Symbol, SpaceAccent 
         var settings = new SpaceSettings(Name, Symbol, Accent, SpaceBranding.Kept(Branding, Accent, Symbol), BrowsingPreferences,
             StoredSessionCodec.DefaultCredentialPreferences, SpaceAccessPolicy.Open, IsSavedTabsExpanded: true,
             SavedTabsExpansionModifiedAt: null);
-        return new(ids.Next(), ids.Next(), settings,
+        return new(localId ?? ids.Next(), ids.Next(), settings,
             [.. ordered.Select(folder => folder with {
                 OrderAnchorTabId = folder.OrderAnchorTabId is { } anchor && tabIds.TryGetValue(anchor, out var tab) ? tab : null
             })],
