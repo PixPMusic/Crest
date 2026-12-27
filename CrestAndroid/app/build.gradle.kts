@@ -15,7 +15,9 @@ android {
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
         targetSdk = 36
         versionCode = 1
-        versionName = "0.1.0"
+        versionName = providers.gradleProperty("crestVersion").orNull
+            ?: rootProject.file("../Config/Version.xcconfig").readLines()
+                .first { it.startsWith("MARKETING_VERSION =") }.substringAfter('=').trim()
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -75,6 +77,7 @@ val bundleCrestResources by tasks.registering(Sync::class) {
     into("assets") {
         from(rootProject.file("../CrestShared/Resources/Fonts/AlloVariable-OFL.txt"))
         from(rootProject.file("THIRD_PARTY_NOTICES.md"))
+        from(rootProject.file("../ThirdParty/DotNet-LICENSE.txt"))
         from(rootProject.file("..")) { include("LICENSE", "NOTICE", "TRADEMARKS.md") }
     }
     into("res/font") {

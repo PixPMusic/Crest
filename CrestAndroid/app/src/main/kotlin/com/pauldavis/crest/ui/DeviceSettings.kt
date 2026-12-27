@@ -106,7 +106,7 @@ fun AboutSettings(show: (Panel) -> Unit) {
 fun Licenses() {
     val context = LocalContext.current
     val documents = listOf("NOTICE", "LICENSE", "THIRD_PARTY_NOTICES.md", "TRADEMARKS.md",
-        "AlloVariable-OFL.txt", "HeraldicArtworkCredits.txt", "Apache-2.0.txt")
+        "DotNet-LICENSE.txt", "AlloVariable-OFL.txt", "HeraldicArtworkCredits.txt", "Apache-2.0.txt")
     var current by remember { mutableStateOf(documents.first()) }
     val text by produceState("", current) {
         value = withContext(Dispatchers.IO) { context.assets.open(current).bufferedReader().use { it.readText() } }

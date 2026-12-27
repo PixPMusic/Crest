@@ -11,6 +11,10 @@ Crest for Android adapts the mobile interface to Jetpack Compose.
 * The practice guide and search settings identify third-party services with the artwork included in CrestShared. Provider and service names and logos belong to their respective owners. Their use for identification in Crest implies no endorsement.
 * The experimental Android launcher uses wave-and-sun artwork.
 
+## Runtime
+
+The Android build includes the .NET Native AOT runtime. See [DotNet-LICENSE.txt](../ThirdParty/DotNet-LICENSE.txt) for its MIT license and third-party notices.
+
 ## Android libraries
 
 The following projects and their contributors provide code or icons under Apache License 2.0. See Apache-2.0.txt.
