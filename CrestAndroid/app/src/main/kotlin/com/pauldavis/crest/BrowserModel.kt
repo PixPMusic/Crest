@@ -74,7 +74,8 @@ class BrowserModel(app: Application) : AndroidViewModel(app) {
     val tab get() = space.selected
     val prefs get() = session.settings
     val profile get() = session.spaces.first { it.id == space.profileId }
-    val visiblePage get() = session.showingPage && tab != null
+    val visibleTab get() = tab.takeIf { session.showingPage }
+    val visiblePage get() = visibleTab != null
     val allSpaces get() = normal.spaces + isolated?.spaces.orEmpty()
     var ready by mutableStateOf(false)
         private set

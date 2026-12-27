@@ -124,6 +124,7 @@ class SessionTest {
 
     @Test fun malformedAddressesAreNotSentToASearchProviderOrSaved() {
         val session = Session()
+        assertNull(session.resolve("user:password@example.org"))
         assertNull(session.resolve("https://user:password@example.org"))
         assertNull(session.resolve("HTTP://user:password@not a host"))
         val oversized = "https://example.org/?q=" + "[".repeat(3000)
@@ -143,6 +144,15 @@ class SessionTest {
         val one = both.keepingHistory { it.title == "One" }
         assertEquals(setOf("example.org"), one.websites)
         assertTrue(one.keepingHistory { false }.websites.isEmpty())
+    }
+
+    @Test fun historyCapacityAndStartupDoNotLeaveUnrelatedHostRecords() {
+        val recent = List(1999) { Visit("https://example.org/$it", "Recent") }
+        val full = Space(history = recent + Visit("https://old.example", "Old"),
+            websites = setOf("old.example", "example.org"))
+        val next = full.visited("https://example.org/new", "New")
+        assertEquals(setOf("example.org"), next.websites)
+        assertTrue(full.copy(history = emptyList()).retain(now()).websites.isEmpty())
     }
 
     @Test fun urlsAndSearchNeverLaunchArbitrarySchemes() {

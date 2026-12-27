@@ -212,7 +212,7 @@ fun AdaptiveWorkspace(speed: Int) {
                 Box(Modifier.fillMaxWidth().weight(1f).clip(shape)) {
                     androidx.compose.animation.AnimatedVisibility(showPage, enter = fadeIn(tween(speed)) + scaleIn(tween(speed), initialScale = .91f),
                         exit = fadeOut(tween(speed)) + scaleOut(tween(speed), targetScale = .91f)) {
-                        val tab = model.tab.takeIf { model.visiblePage }
+                        val tab = model.visibleTab
                         if (wide && (tab == null || tab.kind == Kind.Start || tab.asleep)) ExpandedStart(tab)
                         else if (tab != null) BrowserPage(tab)
                     }

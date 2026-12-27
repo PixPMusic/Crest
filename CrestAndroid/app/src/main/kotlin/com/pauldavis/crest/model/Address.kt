@@ -20,12 +20,14 @@ enum class Engine(val label: String, val template: String) {
 
 object Address {
     private val web = Regex("^https?://", RegexOption.IGNORE_CASE)
+    private val rejectedAddress = Regex("""^(?:https?:|[^/\s?#@:]*:[^/?#]*@)""", RegexOption.IGNORE_CASE)
+
     fun fromInput(input: String, engine: Engine, custom: String? = null): String? {
         val value = input.trim()
         if (value.isEmpty()) return null
         direct(value)?.let { return it.takeIf(::isWeb) }
         // A rejected address (including embedded credentials) is never a search.
-        if (Regex("^https?:", RegexOption.IGNORE_CASE).containsMatchIn(value)) return null
+        if (rejectedAddress.containsMatchIn(value)) return null
         val template = custom?.takeIf { "%s" in it && isWeb(it.replace("%s", "test")) } ?: engine.template
         return template.replace("%s", URLEncoder.encode(value, "UTF-8")).takeIf(::isWeb)
     }

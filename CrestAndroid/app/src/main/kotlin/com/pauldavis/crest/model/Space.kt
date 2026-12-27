@@ -206,7 +206,6 @@ data class Space(
 
     fun keepingHistory(keep: (Visit) -> Boolean): Space {
         val visits = history.filter(keep)
-        if (visits.size == history.size) return this
         val hosts = visits.mapTo(hashSetOf()) { Address.host(it.url) }
         return copy(history = visits, websites = websites.intersect(hosts))
     }
@@ -215,8 +214,13 @@ data class Space(
         if (!saveHistory || privateMode || !Address.isWeb(url)) return this
         val previous = history.firstOrNull { it.url == url }
         val item = Visit(url, title, timestamp, (previous?.count ?: 0) + 1)
-        val visits = (listOf(item) + history.filterNot { it.url == url }).take(2000)
+        val visits = listOf(item) + history.filterNot { it.url == url }
         val host = Address.host(url)
-        return copy(history = visits, websites = if (host.isBlank()) websites else (websites + host).toList().takeLast(2000).toSet())
+        val sites = if (host.isBlank()) websites else websites + host
+        if (visits.size <= 2000) return copy(history = visits, websites = sites)
+        val retained = visits.take(2000)
+        val evicted = Address.host(visits.last().url)
+        val keepSite = evicted == host || retained.any { Address.host(it.url) == evicted }
+        return copy(history = retained, websites = if (keepSite) sites else sites - evicted)
     }
 }

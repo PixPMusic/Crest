@@ -113,7 +113,7 @@ internal fun SidebarNavigation() {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically) { WindowPageControls(live) }
         }
-        AddressField(model.tab, live, Modifier.fillMaxWidth(), sidebar = true)
+        AddressField(model.visibleTab, live, Modifier.fillMaxWidth(), sidebar = true)
     }
 }
 
@@ -126,7 +126,7 @@ internal fun TabletopNavigation() {
         val room = maxWidth
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             if (room >= 420.dp) HistoryButtons(live, forward = room >= 540.dp, fixed = true)
-            AddressField(model.tab, live, Modifier.weight(1f), reload = room >= 400.dp)
+            AddressField(model.visibleTab, live, Modifier.weight(1f), reload = room >= 400.dp)
             Glyph(Icons.Rounded.Add, "New Tab", longPress = { model.overlay = Overlay.New }) { model.overlay = Overlay.Palette() }
             if (room >= 480.dp) SpaceSwitcherButton()
             IconButton(onClick = model::switchPrivacy) {
@@ -143,7 +143,7 @@ internal fun WindowToolbar(panes: PaneActions) {
     val model = browser
     val context = LocalContext.current
     val live = selectedWebPage()
-    val tab = model.tab
+    val tab = model.visibleTab
     val strip = panes.preset == WindowPreset.TabStrip
     Tone(model.space.look.isDark) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
