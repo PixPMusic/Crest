@@ -50,7 +50,7 @@ val settingPages = listOf(
     SettingPage(Panel.Tabs, "Tabs", Icons.Rounded.FilterNone, Sky, "close pinned saved tidy unload folder open links new moved"),
     SettingPage(Panel.Search, "Search", Icons.Rounded.Search, Butter, "engine Google DuckDuckGo suggestions results site providers palette calculator commands shortcut"),
     SettingPage(Panel.Appearance, "Appearance", Icons.Rounded.Palette, Coral, "address bar layout theme dark mode icons accent color dots animation toolbar window zoom"),
-    SettingPage(Panel.Links, "Links", Icons.Rounded.Link, Sage, "Peek quick window routing routes external applications archive"),
+    SettingPage(Panel.Links, "Links", Icons.Rounded.Link, Sage, "Peek quick window routing routes external applications archive open links in apps deep links"),
     SettingPage(Panel.Spaces, "Spaces", Icons.Rounded.GridView, Blue, "order add delete sub-space appearance customize name search history cleanup archive"),
     SettingPage(Panel.Privacy, "Privacy & Permissions", Icons.Rounded.PanTool, Coral, "history archive download cookies tracking permission site website storage cache clear delete retention"),
     SettingPage(Panel.Blocking, "Ad Blocking", Icons.Rounded.Shield, Sage, "rules filters trackers hosts exceptions disabled sites"),

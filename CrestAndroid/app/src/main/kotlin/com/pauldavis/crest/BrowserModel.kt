@@ -9,7 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.pauldavis.crest.model.*
-import com.pauldavis.crest.web.SlackLink
+import com.pauldavis.crest.web.AppLink
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -37,7 +37,7 @@ sealed interface Overlay {
     data class SpaceEditor(val id: String, val new: Boolean = false) : Overlay
     sealed interface PagePrompt : Overlay
     data class Link(val url: String) : PagePrompt
-    class OpenSlack(val link: SlackLink, val source: String) : PagePrompt
+    class OpenApp(val link: AppLink, val source: String) : PagePrompt
     data class DownloadRequest(val url: String, val filename: String, val mime: String?) : PagePrompt
     data class Peek(val tab: Tab, val external: Boolean, val prompt: PagePrompt? = null) : Overlay {
         constructor(url: String, external: Boolean = false) : this(Tab.web(url), external)

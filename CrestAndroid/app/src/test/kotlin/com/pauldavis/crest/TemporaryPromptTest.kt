@@ -1,13 +1,28 @@
 // SPDX-License-Identifier: MPL-2.0
 package com.pauldavis.crest
 
+import com.pauldavis.crest.model.AppLinks
+import com.pauldavis.crest.model.Preferences
 import com.pauldavis.crest.ui.downloadName
+import com.google.gson.Gson
 import org.junit.Assert.*
 import org.junit.Test
 
 class TemporaryPromptTest {
     private val page = "https://example.org/"
     private val download = Overlay.DownloadRequest(page + "sample.apk", "sample.apk", null)
+
+    @Test fun appLinksAskOnUpgradeAndNeverAutoLaunchFromPrivatePagesOrRedirects() {
+        val gson = Gson()
+        assertEquals(AppLinks.Ask, gson.fromJson("{}", Preferences::class.java).appLinks)
+        for (choice in AppLinks.entries) {
+            val restored = gson.fromJson(gson.toJson(Preferences(appLinks = choice)), Preferences::class.java)
+            assertEquals(choice, restored.appLinks.decision(privateMode = false, gesture = true))
+            val guarded = if (choice == AppLinks.Never) AppLinks.Never else AppLinks.Ask
+            assertEquals(guarded, choice.decision(privateMode = true, gesture = true))
+            assertEquals(guarded, choice.decision(privateMode = false, gesture = false))
+        }
+    }
 
     @Test fun downloadsUseVisibleSafeNamesAndPreserveTheExtension() {
         assertEquals("sample.apk", downloadName("../../.sample.apk "))

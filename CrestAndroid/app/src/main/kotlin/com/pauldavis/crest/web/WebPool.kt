@@ -244,23 +244,75 @@ class WebPool(
         cookies.setAcceptThirdPartyCookies(view, prefs.thirdPartyCookies && !space.privateMode)
     }
 
-    fun openSlack(request: Overlay.OpenSlack) {
+    private fun canOpenApp(page: LivePage): Boolean {
+        if (page.destroyed || !page.view.isShown || model.setup || model.recovery || access.prompt != null ||
+            page.spaceId != model.space.id || page.profile != profileName(model.space)) return false
         val overlay = model.overlay
-        val peek = overlay as? Overlay.Peek
-        if ((peek?.prompt ?: overlay) !== request) return
-        model.dismiss()
-        val source = pages[request.source] ?: return
-        if ((peek?.tab ?: model.visibleTab)?.id != source.tabId || !source.view.isShown ||
-            source.destroyed || source.spaceId != model.space.id || source.profile != profileName(model.space)) return
-        val intent = request.link.intent(model.prefs.clearTracking)
-        if (intent == null) return model.tell("This link can’t open Slack.")
-        try {
-            activity.startActivity(intent)
-        } catch (_: ActivityNotFoundException) {
-            model.tell("Slack isn’t available for this link. Check that it’s installed in this profile.")
-        } catch (_: SecurityException) {
-            model.tell("Android blocked opening Slack.")
+        return if (page.transient) {
+            overlay is Overlay.Peek && overlay.tab.id == page.tabId && overlay.prompt == null
+        } else {
+            overlay == null && model.visibleTab?.id == page.tabId
         }
+    }
+
+    private fun launch(link: AppLink): Boolean {
+        val intent = link.intent(model.prefs.clearTracking) ?: return false
+        return try {
+            activity.startActivity(intent)
+            true
+        } catch (_: ActivityNotFoundException) { false }
+        catch (_: SecurityException) { false }
+    }
+
+    private fun stayInBrowser(page: LivePage, link: AppLink) {
+        val url = link.fallback
+        if (url == null) {
+            model.tell("No app is available for this link.")
+        } else if (url != page.view.url) {
+            // WebView.loadUrl bypasses shouldOverrideUrlLoading for this first request.
+            page.view.post {
+                if (canOpenApp(page) && pages[page.tabId] === page) page.view.loadUrl(url)
+            }
+        }
+    }
+
+    fun respondToAppLink(request: Overlay.OpenApp, open: Boolean) {
+        val overlay = model.overlay
+        if (((overlay as? Overlay.Peek)?.prompt ?: overlay) !== request) return
+        model.dismiss()
+        val page = pages[request.source] ?: return
+        if (!canOpenApp(page)) return
+        if (open && model.prefs.appLinks != AppLinks.Never && launch(request.link)) return
+        if (open || request.link.fallback != null) stayInBrowser(page, request.link)
+    }
+
+    private fun handleAppLink(page: LivePage, request: WebResourceRequest, web: Boolean): Boolean {
+        if (!canOpenApp(page)) return !web
+        val gesture = request.hasGesture() && !request.isRedirect
+        val decision = model.prefs.appLinks.decision(page.isolated, gesture)
+        if (web && (!gesture || decision == AppLinks.Never || request.url.scheme != "https")) return false
+        val candidate = AppLink.from(request.url)
+        if (candidate == null) {
+            if (!web) model.tell("This link can’t be opened in the browser.")
+            return !web
+        }
+        if (decision == AppLinks.Never) {
+            if (candidate.fallback != null) stayInBrowser(page, candidate)
+            else model.tell("Opening links in apps is turned off.")
+            return true
+        }
+        val link = candidate.resolve(activity)
+        if (link == null) {
+            if (!web) stayInBrowser(page, candidate)
+            return !web
+        }
+        if (decision == AppLinks.Always && page.view.hasWindowFocus()) {
+            if (launch(link)) return true
+            if (!web) stayInBrowser(page, link)
+            return !web
+        }
+        model.showPagePrompt(Overlay.OpenApp(link, page.tabId), page.tabId)
+        return true
     }
 
     private fun attachClients(page: LivePage) {
@@ -294,35 +346,19 @@ class WebPool(
             override fun shouldOverrideUrlLoading(v: WebView, request: WebResourceRequest): Boolean {
                 val url = request.url.toString()
                 if (page.popup && url == "about:blank") return false
-                if (!Address.isWeb(url)) {
-                    if (!request.isForMainFrame || !active()) return true
-                    val slack = SlackLink.from(request.url)
-                    if (slack == null) {
-                        model.tell("This link can’t be opened in the browser.")
-                        return true
-                    }
-                    // Sign-in redirects can arrive without a gesture. Only an explicit tap
-                    // on the confirmation for the foreground page may launch Slack.
-                    val overlay = model.overlay
-                    val visible = if (page.transient) {
-                        overlay is Overlay.Peek && overlay.tab.id == page.tabId && overlay.prompt == null
-                    } else {
-                        overlay == null && model.visibleTab?.id == page.tabId
-                    }
-                    if (visible && !model.setup && !model.recovery && access.prompt == null &&
-                        profileName(model.space) == page.profile) {
-                        model.showPagePrompt(Overlay.OpenSlack(slack, page.tabId), page.tabId)
-                    }
-                    return true
-                }
-                if (!request.isForMainFrame || !request.hasGesture() || !active() || page.transient) return false
+                val web = Address.isWeb(url)
+                if (!request.isForMainFrame || !active()) return !web
+                if (!web) return handleAppLink(page, request, web = false)
+                if (!request.hasGesture() || request.method != "GET") return false
                 val host = Address.host(url)
                 val route = model.prefs.route(host)
-                if (route != null && route.spaceId != model.space.id) {
+                if (!page.transient && route != null && route.spaceId != model.space.id) {
                     model.showSpace(route.spaceId)
                     model.navigate(url)
                     return true
                 }
+                if (route == null && handleAppLink(page, request, web = true)) return true
+                if (page.transient) return false
                 if (model.prefs.peek && model.tab?.placement != Placement.Open && host != page.topHost) {
                     model.overlay = Overlay.Peek(url)
                     return true

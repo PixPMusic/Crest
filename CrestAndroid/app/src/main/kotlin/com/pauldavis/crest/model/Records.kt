@@ -9,6 +9,16 @@ fun now(): Long = System.currentTimeMillis()
 
 enum class Placement { Pinned, Saved, Open }
 enum class Kind { Web, Start, Guide, Settings }
+enum class AppLinks {
+    Always, Ask, Never;
+
+    fun decision(privateMode: Boolean, gesture: Boolean) = when {
+        this == Never -> Never
+        privateMode || !gesture -> Ask
+        else -> this
+    }
+}
+
 enum class Appearance { System, Light, Dark }
 // The core's BarPiece order is also the order of the editor's available buttons.
 // When width runs out, keep the address and move lower priority actions into More.
@@ -188,6 +198,7 @@ data class Preferences(
     val startupSpace: String? = null,
     val peek: Boolean = true,
     val externalPreview: Boolean = true,
+    val appLinks: AppLinks = AppLinks.Ask,
     val routes: List<Route> = emptyList(),
     val autofill: Boolean = true,
     val confirmDownloads: Boolean = true,

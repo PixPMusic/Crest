@@ -96,6 +96,11 @@ fun StackedChoice(label: String, value: String, values: List<String>, note: Stri
 fun LinkSettings(show: (Panel) -> Unit) {
     val model = browser
     val prefs = model.prefs
+    Group("Links to other apps", "Private Browsing and automatic redirects ask before leaving Crest.") {
+        Choice("Open links in apps", prefs.appLinks.name, AppLinks.entries.map { it.name }) { value ->
+            model.preferences { it.copy(appLinks = AppLinks.valueOf(value)) }
+        }
+    }
     Group("Links from other apps") {
         Choice("Open in", if (prefs.externalPreview) "Quick Window" else "New Tab", listOf("Quick Window","New Tab")) { value ->
             model.preferences { it.copy(externalPreview = value == "Quick Window") }

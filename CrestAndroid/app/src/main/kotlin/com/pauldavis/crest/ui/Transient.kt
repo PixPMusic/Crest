@@ -42,14 +42,20 @@ import java.io.File
 internal fun PagePrompt(prompt: Overlay.PagePrompt) {
     when (prompt) {
         is Overlay.Link -> LinkMenu(prompt.url)
-        is Overlay.OpenSlack -> {
+        is Overlay.OpenApp -> {
             val model = browser
             val pool = LocalPages.current
-            PaneAlert(model::dismiss, title = { Heading("Open Slack?", 22) }, text = {
-                Text(if (model.privateMode) "This will send the link to Slack outside Private Browsing."
-                    else "This page wants to open a link in Slack.")
-            }, confirmButton = { TextButton({ pool.openSlack(prompt) }) { Text("Open Slack") } },
-                dismissButton = { TextButton(model::dismiss) { Text("Cancel") } }, forPage = true)
+            val link = prompt.link
+            PaneAlert(model::dismiss, title = { Heading("${link.actionLabel}?", 22) }, text = {
+                Text(if (model.privateMode) "This will send the ${link.description} link outside Private Browsing."
+                    else "This page wants to open a ${link.description} link in another app.")
+            }, confirmButton = {
+                TextButton({ pool.respondToAppLink(prompt, open = true) }) { Text(link.actionLabel) }
+            }, dismissButton = {
+                TextButton({ pool.respondToAppLink(prompt, open = false) }) {
+                    Text(if (link.fallback != null) "Stay in Crest" else "Cancel")
+                }
+            }, forPage = true)
         }
         is Overlay.DownloadRequest -> DownloadPrompt(prompt)
     }
