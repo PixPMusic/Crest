@@ -2,6 +2,10 @@
 package com.pauldavis.crest
 
 import android.app.Application
+import android.app.Activity
+import android.app.Instrumentation
+import android.content.Intent
+import android.net.Uri
 import android.app.DownloadManager
 import android.os.Build
 import android.os.Handler
@@ -20,6 +24,7 @@ import com.pauldavis.crest.ui.BrowserOverlays
 import com.pauldavis.crest.ui.BrowserTheme
 import com.pauldavis.crest.ui.WebContent
 import com.pauldavis.crest.web.LocalPages
+import com.pauldavis.crest.web.SlackLink
 import com.pauldavis.crest.web.WebPool
 import java.io.File
 import org.junit.Assert.*
@@ -33,6 +38,64 @@ class TemporaryDownloadTest {
 
     @Test fun externalWindowSurvivesCancelAndDownload() = exercise(external = true)
     @Test fun peekSurvivesLinkMenuAndDownload() = exercise(external = false)
+
+    @Test fun slackRedirectRequiresConfirmationAndKeepsQuickWindow() = withPool { model, pool ->
+        val peek = Overlay.Peek("about:blank", external = true)
+        compose.runOnIdle { model.overlay = peek }
+        val page = compose.runOnIdle { checkNotNull(pool.get(peek.tab.id)) }
+        val runner = InstrumentationRegistry.getInstrumentation()
+        val launches = mutableListOf<Intent>()
+        val monitor = object : Instrumentation.ActivityMonitor() {
+            override fun onStartActivity(intent: Intent): Instrumentation.ActivityResult {
+                launches.add(intent)
+                return Instrumentation.ActivityResult(Activity.RESULT_CANCELED, null)
+            }
+        }
+        runner.addMonitor(monitor)
+        try {
+            compose.runOnIdle {
+                page.view.loadDataWithBaseURL("https://slack.com/", "<title>Continue</title>",
+                    "text/html", "utf-8", null)
+            }
+            compose.waitUntil(8000) { page.title == "Continue" }
+            val direct = "slack://channel?team=T123&id=C123"
+            val wrapped = "intent://channel?team=T123&id=C123#Intent;scheme=slack;package=com.Slack;" +
+                "S.browser_fallback_url=https%3A%2F%2Fexample.org;S.untrusted=data;launchFlags=0x10000000;end"
+            for (url in listOf(direct, wrapped)) {
+                compose.runOnIdle { page.view.evaluateJavascript("location.href='$url'", null) }
+                compose.waitUntil(5000) { (model.overlay as? Overlay.Peek)?.prompt is Overlay.OpenSlack }
+                compose.runOnIdle { assertTrue(launches.isEmpty()) }
+                compose.onNodeWithText(if (url == direct) "Cancel" else "Open Slack").performClick()
+                compose.runOnIdle {
+                    assertEquals(peek, model.overlay)
+                    assertSame(page, pool.get(peek.tab.id))
+                    assertEquals("Continue", page.view.title)
+                }
+            }
+            val intent = launches.single()
+            assertEquals(Intent.ACTION_VIEW, intent.action)
+            assertEquals(setOf(Intent.CATEGORY_BROWSABLE), intent.categories)
+            assertEquals("com.Slack", intent.`package`)
+            assertEquals(direct, intent.dataString)
+            assertNull(intent.component)
+            assertNull(intent.selector)
+            assertNull(intent.extras)
+            assertEquals(0, intent.flags)
+        } finally {
+            runner.removeMonitor(monitor)
+        }
+    }
+
+    @Test fun slackHandoffRejectsOtherTargetsAndUnsafeSchemes() {
+        for (url in listOf("file:///local", "slack://user@host", "intent://test#Intent;scheme=slack;package=com.other;end",
+            "intent://example.org#Intent;scheme=content;package=com.Slack;end",
+            "intent://slack.com.example.org#Intent;scheme=https;package=com.Slack;end",
+            "intent://test#Intent;scheme=slack;component=com.Slack/.Other;end",
+            "intent://test#Intent;scheme=slack;action=android.intent.action.SEND;end")) {
+            assertNull(url, SlackLink.from(Uri.parse(url)))
+        }
+        assertNotNull(SlackLink.from(Uri.parse("intent://app.slack.com/client#Intent;scheme=https;package=com.Slack;end")))
+    }
 
     @Test fun popupTransportOwnsOnlyItsQuickWindow() = withPool(showOpener = true) { model, pool ->
         val opener = compose.runOnIdle { checkNotNull(pool.current).view }

@@ -6,6 +6,7 @@ package com.pauldavis.crest.web
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.net.Uri
@@ -243,6 +244,25 @@ class WebPool(
         cookies.setAcceptThirdPartyCookies(view, prefs.thirdPartyCookies && !space.privateMode)
     }
 
+    fun openSlack(request: Overlay.OpenSlack) {
+        val overlay = model.overlay
+        val peek = overlay as? Overlay.Peek
+        if ((peek?.prompt ?: overlay) !== request) return
+        model.dismiss()
+        val source = pages[request.source] ?: return
+        if ((peek?.tab ?: model.visibleTab)?.id != source.tabId || !source.view.isShown ||
+            source.destroyed || source.spaceId != model.space.id || source.profile != profileName(model.space)) return
+        val intent = request.link.intent(model.prefs.clearTracking)
+        if (intent == null) return model.tell("This link can’t open Slack.")
+        try {
+            activity.startActivity(intent)
+        } catch (_: ActivityNotFoundException) {
+            model.tell("Slack isn’t available for this link. Check that it’s installed in this profile.")
+        } catch (_: SecurityException) {
+            model.tell("Android blocked opening Slack.")
+        }
+    }
+
     private fun attachClients(page: LivePage) {
         val view = page.view
         fun active() = !page.destroyed && model.space.id == page.spaceId && (page.transient || model.tab?.id == page.tabId)
@@ -275,7 +295,24 @@ class WebPool(
                 val url = request.url.toString()
                 if (page.popup && url == "about:blank") return false
                 if (!Address.isWeb(url)) {
-                    if (request.isForMainFrame && active()) model.tell("This link can’t be opened in the browser.")
+                    if (!request.isForMainFrame || !active()) return true
+                    val slack = SlackLink.from(request.url)
+                    if (slack == null) {
+                        model.tell("This link can’t be opened in the browser.")
+                        return true
+                    }
+                    // Sign-in redirects can arrive without a gesture. Only an explicit tap
+                    // on the confirmation for the foreground page may launch Slack.
+                    val overlay = model.overlay
+                    val visible = if (page.transient) {
+                        overlay is Overlay.Peek && overlay.tab.id == page.tabId && overlay.prompt == null
+                    } else {
+                        overlay == null && model.visibleTab?.id == page.tabId
+                    }
+                    if (visible && !model.setup && !model.recovery && access.prompt == null &&
+                        profileName(model.space) == page.profile) {
+                        model.showPagePrompt(Overlay.OpenSlack(slack, page.tabId), page.tabId)
+                    }
                     return true
                 }
                 if (!request.isForMainFrame || !request.hasGesture() || !active() || page.transient) return false
