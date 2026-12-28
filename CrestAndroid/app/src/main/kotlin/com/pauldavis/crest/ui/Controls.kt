@@ -338,16 +338,15 @@ fun MenuSheet(title: String, close: () -> Unit, content: @Composable ColumnScope
 }
 
 /**
- * Keep a native Material alert on the panel where it was invoked. A full-window dialog is
- * needed so Android does not center the window over the hinge before Compose positions it.
- * Tabletop prompts use the top display, leaving the bottom half to the keyboard.
+ * Center alerts in the window on a flat display. Only a separating fold needs
+ * pane placement. Tabletop prompts stay above the keyboard.
  */
 @Composable
 internal fun PaneAlert(cancel: () -> Unit, title: @Composable () -> Unit, text: @Composable () -> Unit,
                       confirmButton: @Composable () -> Unit, dismissButton: @Composable () -> Unit,
                       forPage: Boolean = false) {
     val plan = LocalWindowPlan.current
-    val crease = plan.crease
+    val crease = plan.crease?.takeIf { it.separates }
     val display = LocalWindowInfo.current.containerSize
     val density = LocalDensity.current
     val overlay = browser.overlay
