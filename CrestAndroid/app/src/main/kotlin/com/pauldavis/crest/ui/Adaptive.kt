@@ -2,7 +2,8 @@
 // Based on CrestMobile and CrestCore, copyright 2026 Paul Davis.
 package com.pauldavis.crest.ui
 
-import androidx.compose.material.icons.automirrored.outlined.ViewSidebar
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.*
@@ -45,7 +46,7 @@ import com.pauldavis.crest.model.Layout
 import com.pauldavis.crest.model.Tab
 
 data class PaneActions(val visible: Boolean, val fixed: Boolean, val spread: Boolean, val preset: WindowPreset,
-                       val sideControls: Boolean, val toggle: () -> Unit)
+                       val toggle: () -> Unit)
 val LocalPanes = compositionLocalOf<PaneActions?> { null }
 val LocalWindowPlan = compositionLocalOf { WindowPlan(Layout.Compact) }
 private val LocalSidebarDrag = compositionLocalOf<MutableState<Float?>?> { null }
@@ -144,9 +145,6 @@ fun AdaptiveWorkspace(speed: Int) {
         plan.layout == Layout.Book && (requested == WindowPreset.Icons || requested == WindowPreset.TabStrip) -> WindowPreset.Sidebar
         else -> requested
     }
-    // An open, flat fold mirrors Duo's pair of toolbar groups. A separating
-    // fold needs the full page panel, and tablets keep their controls in the sidebar.
-    val sideControls = plan.layout == Layout.Expanded && plan.crease != null && preset.addressInSidebar
     val rail = wide && preset == WindowPreset.Icons
     val condensed = rail || (wide && preset == WindowPreset.TabStrip)
     val floating = plan.layout == Layout.Expanded && (model.prefs.floatingSidebar || condensed)
@@ -165,11 +163,7 @@ fun AdaptiveWorkspace(speed: Int) {
     val detail = when {
         rail && plan.right -> Modifier.absolutePadding(right = 62.dp)
         rail -> Modifier.absolutePadding(left = 62.dp)
-        else -> Modifier.detail(plan, wide && showSide && !floating).then(when {
-            !sideControls -> Modifier
-            plan.right -> Modifier.absolutePadding(left = controlRailWidth)
-            else -> Modifier.absolutePadding(right = controlRailWidth)
-        })
+        else -> Modifier.detail(plan, wide && showSide && !floating)
     }
     val side = when {
         !wide -> Modifier.fillMaxSize()
@@ -181,7 +175,7 @@ fun AdaptiveWorkspace(speed: Int) {
         plan.right -> AbsoluteAlignment.CenterRight
         else -> AbsoluteAlignment.CenterLeft
     }
-    val panes = if (wide) PaneActions(showSide, plan.separated, spread, preset, sideControls) {
+    val panes = if (wide) PaneActions(showSide, plan.separated, spread, preset) {
         if (spread) model.showTabs()
         else if (plan.layout == Layout.Book && group != null) model.tab?.let { model.select(it.id) }
         else if (plan.separated) model.overlay = Overlay.SpaceSwitcher
@@ -200,10 +194,6 @@ fun AdaptiveWorkspace(speed: Int) {
         Box(Modifier.fillMaxSize().then(if (wide) Modifier.wear(model.space.look) else Modifier)) {
             if (showSide && !floating) Box(side.align(align).clipToBounds()) { Sidebar() }
             if (rail) WindowTabs(Modifier.align(align).fillMaxHeight().width(62.dp), rail = true)
-            if (panes?.sideControls == true) {
-                val edge = if (plan.right) AbsoluteAlignment.CenterLeft else AbsoluteAlignment.CenterRight
-                WindowControlRail(panes, Modifier.align(edge).safeDrawingPadding())
-            }
             val bar = panes?.takeIf { !spread && !preset.addressInSidebar }
             Column(Modifier.fillMaxSize().then(detail)
                 .then(if (wide) Modifier.safeDrawingPadding().padding(start = 6.dp, end = 6.dp, bottom = 6.dp) else Modifier)) {
@@ -220,11 +210,13 @@ fun AdaptiveWorkspace(speed: Int) {
                             tab != null -> BrowserPage(tab)
                         }
                     }
-                    if (panes != null && !sideControls && !showSide && !spread && bar == null &&
+                    if (panes != null && !showSide && !spread && bar == null &&
                         palette == null && model.visibleTab?.kind != Kind.Settings) {
                         ActionSurface(Modifier.align(if (plan.right) AbsoluteAlignment.BottomRight else AbsoluteAlignment.BottomLeft)
-                            .padding(10.dp)) {
-                            Glyph(Icons.AutoMirrored.Outlined.ViewSidebar, "Show sidebar", click = panes.toggle)
+                            .padding(10.dp), shape = CircleShape) {
+                            val atStart = if (LocalLayoutDirection.current == LayoutDirection.Ltr) !plan.right else plan.right
+                            Glyph(if (atStart) Icons.AutoMirrored.Rounded.KeyboardArrowRight else Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+                                "Show sidebar", click = panes.toggle)
                         }
                     }
                     androidx.compose.animation.AnimatedVisibility(palette != null, enter = fadeIn(tween(speed)) +

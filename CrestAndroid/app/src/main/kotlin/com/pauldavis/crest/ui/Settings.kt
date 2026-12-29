@@ -167,7 +167,7 @@ fun SettingsContent(navigation: Overlay.Settings, tabId: String? = null) {
     }
 }
 
-/** Size the two columns against the space left by the live sidebar and control rail.
+/** Size the two columns against the space left by the sidebar.
  * On a narrow page keep both the section picker and the detail in the same tab. */
 @Composable
 private fun SettingsTab(navigation: @Composable (Boolean) -> Unit, detail: @Composable () -> Unit) {
@@ -218,7 +218,7 @@ private fun SettingsIndex(query: String, changeQuery: (String) -> Unit, selected
         @Composable
         fun title() {
             val panes = LocalPanes.current
-            if (panes != null && !panes.visible && !panes.sideControls && panes.preset.addressInSidebar) {
+            if (panes != null && !panes.visible && panes.preset.addressInSidebar) {
                 Glyph(Icons.AutoMirrored.Outlined.ViewSidebar, "Show sidebar", click = panes.toggle)
             }
             Text("Settings", Modifier.semantics { heading() }, maxLines = 1, overflow = TextOverflow.Ellipsis,

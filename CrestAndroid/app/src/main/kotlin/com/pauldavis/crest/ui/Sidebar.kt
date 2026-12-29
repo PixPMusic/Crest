@@ -87,9 +87,8 @@ fun Sidebar() {
                         SpaceList(space, Modifier.fillMaxSize())
                     }
                 }
-                if (selection != null) SelectionBar(selection) else if (!tabletop && LocalPanes.current?.sideControls != true) {
-                    SpaceBar(page.look, model.privateMode)
-                }
+                if (selection != null) SelectionBar(selection)
+                else if (!tabletop) SpaceBar(page.look, model.privateMode)
             }
         }
     }

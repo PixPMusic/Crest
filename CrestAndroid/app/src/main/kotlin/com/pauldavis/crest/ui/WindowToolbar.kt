@@ -4,7 +4,6 @@ package com.pauldavis.crest.ui
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.lazy.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ViewSidebar
@@ -80,39 +79,13 @@ private fun WindowPageControls(live: LivePage?) {
         longPress = { model.overlay = Overlay.Site }) { model.overlay = Overlay.PageActions }
 }
 
-internal val controlRailWidth = 72.dp
-
-@Composable
-internal fun WindowControlRail(panes: PaneActions, modifier: Modifier) {
-    val model = browser
-    val live = selectedWebPage()
-    Tone(model.space.look.isDark) {
-        BoxWithConstraints(modifier.width(controlRailWidth).fillMaxHeight().padding(vertical = 8.dp)) {
-            val available = maxHeight
-            // Keep both groups reachable on short displays and with the keyboard up.
-            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = available),
-                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween) {
-                ActionSurface(fill = ink.copy(.13f), shape = CircleShape) {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { WindowPageControls(live) }
-                }
-                Spacer(Modifier.height(12.dp))
-                ActionSurface(fill = ink.copy(.13f), shape = CircleShape) {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { WindowSpaceControls(panes) }
-                }
-            }
-        }
-    }
-}
-
 @Composable
 internal fun SidebarNavigation() {
     val model = browser
     val live = selectedWebPage()
     Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp).padding(bottom = 10.dp)) {
-        if (LocalPanes.current?.sideControls != true) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically) { WindowPageControls(live) }
-        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically) { WindowPageControls(live) }
         AddressField(model.visibleTab, live, Modifier.fillMaxWidth(), sidebar = true)
     }
 }
