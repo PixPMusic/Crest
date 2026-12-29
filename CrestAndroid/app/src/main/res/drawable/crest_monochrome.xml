@@ -1,0 +1,10 @@
+<!-- Leave negative space between the banners so a single launcher tint keeps all three visible. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M17,13.8Q17,11 19.8,11H44.2Q47,11 47,13.8V32.2Q47,35 44.78,33.3L34.22,25.2Q32,23.5 29.78,25.2L19.22,33.3Q17,35 17,32.2Z"/>
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M17,38L29.78,28.2Q32,26.5 34.22,28.2L47,38V41.2Q47,44 44.78,42.3L34.22,34.2Q32,32.5 29.78,34.2L19.22,42.3Q17,44 17,41.2Z"/>
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M17,47L29.78,37.2Q32,35.5 34.22,37.2L47,47V50.2Q47,53 44.78,51.3L34.22,43.2Q32,41.5 29.78,43.2L19.22,51.3Q17,53 17,50.2Z"/>
+</vector>

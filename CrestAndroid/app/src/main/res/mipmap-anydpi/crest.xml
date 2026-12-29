@@ -1,0 +1,10 @@
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/crest_ink"/>
+    <!-- Keep the banner tips inside the adaptive icon's 66dp safe circle. -->
+    <foreground>
+        <inset android:drawable="@drawable/crest" android:inset="12%"/>
+    </foreground>
+    <monochrome>
+        <inset android:drawable="@drawable/crest_monochrome" android:inset="12%"/>
+    </monochrome>
+</adaptive-icon>

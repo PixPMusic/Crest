@@ -111,7 +111,8 @@ fun display(size: Int, weight: Int = 800): TextStyle {
 
 @Composable
 fun Mark(size: Dp, modifier: Modifier = Modifier) {
-    Image(painterResource(R.drawable.crest), contentDescription = null, modifier = modifier.size(size))
+    Image(painterResource(R.drawable.crest), contentDescription = null,
+        modifier = modifier.size(size).background(Ink, RoundedCornerShape(25)))
 }
 
 val Look.isDark: Boolean get() = when (text) {

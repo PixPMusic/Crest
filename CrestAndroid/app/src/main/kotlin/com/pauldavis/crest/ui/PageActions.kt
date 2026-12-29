@@ -156,7 +156,7 @@ fun PageActions() {
                 if (!model.privateMode && shortcuts.isRequestPinShortcutSupported) {
                     Option("Add to Home Screen", Icons.AutoMirrored.Outlined.AddToHomeScreen) {
                         val shortcut = ShortcutInfo.Builder(context, tab.id).setShortLabel(tab.label.take(50))
-                            .setIcon(AndroidIcon.createWithResource(context, R.drawable.crest))
+                            .setIcon(AndroidIcon.createWithResource(context, R.mipmap.crest))
                             .setIntent(Intent(Intent.ACTION_VIEW, tab.url.toUri(), context, MainActivity::class.java)).build()
                         model.dismiss()
                         shortcuts.requestPinShortcut(shortcut, null)

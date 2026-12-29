@@ -1,7 +1,10 @@
+<!-- Crest.icon's Sky, Coral and Butter banners, drawn back to front. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="72dp" android:height="72dp" android:viewportWidth="72" android:viewportHeight="72">
-    <path android:fillColor="#172238" android:pathData="M20,0H52Q72,0 72,20V52Q72,72 52,72H20Q0,72 0,52V20Q0,0 20,0Z"/>
-    <path android:fillColor="#F2C14E" android:pathData="M21,32a15,15 0,1 1,30 0Z"/>
-    <path android:fillColor="#62A9D8" android:pathData="M9,35Q20,29 35,35T63,35V42Q51,48 36,42T9,42Z"/>
-    <path android:fillColor="#8DBF9A" android:pathData="M13,46Q23,41 36,47T59,47V54Q48,60 36,54T13,54Z"/>
+    android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:fillColor="#62A9D8"
+        android:pathData="M17,31.8Q17,29 19.8,29H44.2Q47,29 47,31.8V50.2Q47,53 44.78,51.3L34.22,43.2Q32,41.5 29.78,43.2L19.22,51.3Q17,53 17,50.2Z"/>
+    <path android:fillColor="#E9604B"
+        android:pathData="M17,22.8Q17,20 19.8,20H44.2Q47,20 47,22.8V41.2Q47,44 44.78,42.3L34.22,34.2Q32,32.5 29.78,34.2L19.22,42.3Q17,44 17,41.2Z"/>
+    <path android:fillColor="#F2C14E"
+        android:pathData="M17,13.8Q17,11 19.8,11H44.2Q47,11 47,13.8V32.2Q47,35 44.78,33.3L34.22,25.2Q32,23.5 29.78,25.2L19.22,33.3Q17,35 17,32.2Z"/>
 </vector>
