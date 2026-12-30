@@ -69,10 +69,10 @@ private fun suggestions(model: BrowserModel, text: String, editing: Boolean, rem
             model.navigate(provider.search(query), editing)
         })
     }
-    val tabs = model.session.orderedSpaces.flatMap { space ->
+    val tabs = model.session.orderedSpaces.sortedByDescending { it.id == model.space.id }.flatMap { space ->
         space.tabs.filter { it.kind != Kind.Start && it.id != (if (editing) model.tab?.id else null) }
             .map { space to it }
-    }.sortedByDescending { it.second.lastUsed }
+    }.distinctBy { it.second.id }.sortedByDescending { it.second.lastUsed }
     if (query.isEmpty()) {
         if (prefs.suggestTabs) tabs.take(5).forEach { (space, tab) ->
             results.add(Result(tab.label, if (space.id != model.space.id) space.label else "", "Switch to Tab",

@@ -36,8 +36,10 @@ val LocalPages = staticCompositionLocalOf<WebPool> { error("Missing WebView owne
 
 data class PageError(val address: String, val message: String)
 
-class LivePage(val view: WebView, val spaceId: String, val tabId: String, val profile: String,
+class LivePage(val view: WebView, spaceId: String, val tabId: String, val profile: String,
                val isolated: Boolean, val dark: Boolean, transient: Boolean, val popup: Boolean = false) {
+    var spaceId by mutableStateOf(spaceId)
+        internal set
     var transient = transient
         private set
 
@@ -186,7 +188,15 @@ class WebPool(
         val name = profileName(space)
         check(profiles)
         pages[tab.id]?.let {
-            if (it.spaceId == space.id && it.profile == name && (it.dark == dark || it.popup && it.transient) && !it.destroyed) {
+            val shared = it.spaceId != space.id && !it.transient && !transient &&
+                tab.placement == Placement.Pinned && it.profile == name &&
+                model.session.viewedSpace(it.spaceId)?.tab(tab.id)?.placement == Placement.Pinned
+            if ((it.spaceId == space.id || shared) && it.profile == name &&
+                (it.dark == dark || it.popup && it.transient) && !it.destroyed) {
+                if (shared) {
+                    access.cancel(it)
+                    it.spaceId = space.id
+                }
                 it.lastUse = now()
                 return it
             }

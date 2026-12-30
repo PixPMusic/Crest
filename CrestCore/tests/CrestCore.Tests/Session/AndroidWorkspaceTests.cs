@@ -48,5 +48,32 @@ public sealed class AndroidWorkspaceTests {
             new AndroidWorkspace(first.Checkpoint(), Encoding.UTF8.GetBytes(input.ToJsonString()))).Rejection);
     }
 
+    [Fact]
+    public void SharedPinsAndTheGroupChoiceSurviveAndroidCheckpoints() {
+        var primary = Guid.NewGuid();
+        var child = Guid.NewGuid();
+        var pin = Guid.NewGuid();
+        var local = Guid.NewGuid();
+        string edits = $$"""
+            {"schema":1,"spaces":[
+              {"id":"{{primary}}","name":"Work","look":{"accent":123,"colors":[123]},"folders":[],
+               "tabs":[{"id":"{{pin}}","title":"Work","url":"https://work.example/","placement":"Pinned","lastUsed":1750000000000}]},
+              {"id":"{{child}}","parentId":"{{primary}}","name":"Client","look":{"accent":123,"colors":[123]},"folders":[],
+               "tabs":[{"id":"{{local}}","title":"Client","url":"https://client.example/","placement":"Pinned","lastUsed":1750000000000}]}
+            ]}
+            """;
+        var input = JsonNode.Parse(edits)!;
+        byte[] checkpoint = [];
+        foreach (var separate in new[] { false, true, false }) {
+            input["spaces"]![0]!["separatesPinnedTabs"] = separate;
+            checkpoint = new AndroidWorkspace(checkpoint, Encoding.UTF8.GetBytes(input.ToJsonString())).Checkpoint();
+            var restored = new AndroidWorkspace(checkpoint, []);
+            var state = StoredSessionCodec.DecodeSession(JsonNode.Parse(restored.Checkpoint())!["session"]);
+            Assert.Equal(separate ? local : pin, Assert.Single(state.ViewedSpace(child)!.Tabs).Id);
+            Assert.Equal(local, Assert.Single(state.Space(child)!.Tabs).Id);
+            Assert.Equal(separate, JsonNode.Parse(restored.Workspace())![0]!["separatesPinnedTabs"]?.GetValue<bool>() ?? false);
+        }
+    }
+
     #endregion
 }

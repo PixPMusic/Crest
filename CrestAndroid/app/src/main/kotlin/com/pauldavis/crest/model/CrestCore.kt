@@ -41,7 +41,7 @@ internal object CrestCore {
                     tab.copy(url = page.url, root = page.root, placement = page.placement,
                         folderId = page.folderId, splitId = page.splitId)
                 }
-                space.copy(name = source.name, tabs = tabs)
+                space.copy(name = source.name, tabs = tabs, separatesPinnedTabs = source.separatesPinnedTabs)
             }
             require(spaces.size == device.spaces.size)
             return device.copy(spaces = spaces).also { it.validateNormal() }
@@ -52,7 +52,6 @@ internal object CrestCore {
 /** The checkpoint and device-local state are committed in a single atomic rename. */
 internal class CoreWorkspaceStore(private val file: File) {
     private class Disk(val device: Session, val checkpoint: String)
-    private val gson = Gson()
     private var current: CrestCore.Result? = null
     private var last: WorkspaceDocument? = null
 
@@ -60,7 +59,7 @@ internal class CoreWorkspaceStore(private val file: File) {
         if (!file.exists()) return Session()
         val json = file.reader().use { JsonParser.parseReader(it) }.asJsonObject
         if (!json.has("checkpoint")) return SessionStore(file).read()
-        val disk = gson.fromJson(json, Disk::class.java)
+        val disk = sessionJson.fromJson(json, Disk::class.java)
         val result = CrestCore.apply(Base64.getDecoder().decode(disk.checkpoint), null)
         val restored = result.project(disk.device)
         current = result

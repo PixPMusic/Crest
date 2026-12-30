@@ -78,7 +78,8 @@ internal object CrestBrowserData {
             }
         }
         return WorkspaceDocument.Workspace(if (stable) requireNotNull(source.id("id")).lowercase() else newId(), name,
-            if (stable) source.id("parentID")?.lowercase() else null, look, folders, tabs, styles)
+            if (stable) source.id("parentID")?.lowercase() else null, look, folders, tabs, styles,
+            separatesPinnedTabs = stable && source.flag("separatesPinnedTabs"))
     }
 
     private fun placement(value: String) = when (value) {

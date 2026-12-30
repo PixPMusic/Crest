@@ -231,7 +231,7 @@ private fun SpaceList(space: Space, modifier: Modifier) {
     val draggedFolder = space.folders.find { it.id == rowBounds.source }
     fun file(key: String, target: String) = model.editSpace(space.id) { it.drop(key, target) }
     val rows = remember(space.tabs, space.folders, space.splitStyles, selectedId) { visibleRows(space) }
-    val pins = space.tabs.filter { it.placement == Placement.Pinned }
+    val pins = space.pins
     val open = space.tabs.count { it.placement == Placement.Open && it.kind != Kind.Start }
     val cards = LocalPanes.current?.preset == WindowPreset.Cards && selectedTabs == null && !space.privateMode
     val scroll = rememberLazyListState()

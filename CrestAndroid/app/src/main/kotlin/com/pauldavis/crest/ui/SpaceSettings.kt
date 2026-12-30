@@ -29,7 +29,7 @@ fun SpaceSettings(selected: Space, select: (String) -> Unit, show: (Panel) -> Un
     val parents = all.filter { it.parentId == null }
     val siblings = all.filter { it.parentId == selected.parentId }
     val group = all.filter { it.profileId == selected.profileId }
-    val index = siblings.indexOf(selected)
+    val index = siblings.indexOfFirst { it.id == selected.id }
     val prefs = model.prefs
     val error = MaterialTheme.colorScheme.error
     var deleting by remember { mutableStateOf(false) }
@@ -82,7 +82,16 @@ fun SpaceSettings(selected: Space, select: (String) -> Unit, show: (Panel) -> Un
             Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = secondary)
         }
     }
-    Group("Browsing") {
+    val pinHelp = if (group.size > 1)
+        "By default, all Sub-Spaces share the primary Space’s pins. Turn on Separate Pinned Tabs to restore each Space’s own pins."
+    else null
+    Group("Browsing", pinHelp) {
+        if (group.size > 1) {
+            Toggle("Separate Pinned Tabs", group.first().separatesPinnedTabs) { separate ->
+                model.update { it.separatePinnedTabs(selected.id, separate) }
+            }
+            Line()
+        }
         val default = "Default (${prefs.custom?.name ?: prefs.engine.label})"
         ProviderChoice("Search with", selected.engine?.label ?: default, fallback = default) { value ->
             change { it.copy(engine = Engine.entries.find { engine -> engine.label == value }) }

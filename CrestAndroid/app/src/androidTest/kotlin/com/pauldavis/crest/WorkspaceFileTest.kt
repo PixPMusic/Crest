@@ -42,6 +42,29 @@ class WorkspaceFileTest {
         }
     }
 
+    @Test fun nativeCheckpointKeepsSharedSelectionAndDormantLocalPins() {
+        val pin = Tab.web("https://example.org/").copy(placement = Placement.Pinned)
+        val local = Tab.web("https://example.com/").copy(placement = Placement.Pinned)
+        val primary = Space(tabs = listOf(pin))
+        val child = Space(parentId = primary.id, tabs = listOf(local), selectedId = pin.id)
+        val initial = Session(spaces = listOf(primary, child), activeId = child.id)
+        val file = File.createTempFile("crest-pins-", ".json", context.cacheDir)
+        try {
+            val store = CoreWorkspaceStore(file)
+            store.save(initial)
+            val shared = CoreWorkspaceStore(file).read()
+            assertEquals(pin.id, shared.active.selected?.id)
+            assertEquals(local.id, shared.spaces.last().pins.single().id)
+            store.save(shared.separatePinnedTabs(child.id, true))
+            val separate = CoreWorkspaceStore(file).read()
+            assertEquals(local.id, separate.active.pins.single().id)
+            store.save(separate.separatePinnedTabs(primary.id, false))
+            assertEquals(pin.id, CoreWorkspaceStore(file).read().active.pins.single().id)
+        } finally {
+            file.delete()
+        }
+    }
+
     @Test fun oversizedEscapesAreRejectedBeforeTheNextCheckpoint() {
         val file = File.createTempFile("crest-links-", ".json", context.cacheDir)
         try {

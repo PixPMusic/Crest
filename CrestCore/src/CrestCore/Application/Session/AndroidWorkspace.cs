@@ -31,7 +31,15 @@ internal sealed class AndroidWorkspace {
         var spaces = AndroidWorkspaceDocument.Read(document).Select((item, index) => {
             var id = inputs[index].Identity("id");
             var space = item.Materialize(ids, now, id);
-            return prior?.Space(id) is { } old ? space with { OwnProfileId = old.OwnProfileId } : space;
+            var old = prior?.Space(id);
+            if (old is not null) space = space with { OwnProfileId = old.OwnProfileId };
+            var separate = inputs[index].OptionalFlag("separatesPinnedTabs") is true;
+            var chosen = old?.Settings.SeparatesPinnedTabsModifiedAt;
+            return space.Configured(space.Settings with {
+                SeparatesPinnedTabs = separate,
+                SeparatesPinnedTabsModifiedAt = separate == (old?.Settings.SeparatesPinnedTabs ?? false)
+                    ? chosen : SpaceSettings.Chosen(chosen, now)
+            });
         }).ToArray();
 
         var primaries = spaces.Where((_, index) => inputs[index].OptionalIdentity("parentId") is null)
@@ -39,7 +47,8 @@ internal sealed class AndroidWorkspace {
         for (int index = 0; index < spaces.Length; index++) {
             if (inputs[index].OptionalIdentity("parentId") is not { } parent) continue;
             if (!primaries.TryGetValue(parent, out var primary)) throw BrowserDataValue.Invalid();
-            spaces[index] = spaces[index] with { Membership = SpaceMembership.Joining(primary, now) };
+            var member = spaces[index] with { Membership = SpaceMembership.Joining(primary, now) };
+            spaces[index] = member.Configured(GroupSetting.PinnedTabs.Copied(primary.Settings, member.Settings));
         }
         session = new(spaces, null, null, [], null);
     }
@@ -58,6 +67,7 @@ internal sealed class AndroidWorkspace {
             var item = BrowserDataSpace.From(space).Write();
             item["id"] = space.Id.ToString("D");
             item["parentID"] = space.Membership?.PrimaryId?.ToString("D");
+            if (space.Membership?.PrimaryId is null && space.Settings.SeparatesPinnedTabs) item["separatesPinnedTabs"] = true;
             spaces.Add((JsonNode)item);
         }
         return Encoding.UTF8.GetBytes(spaces.ToJsonString());

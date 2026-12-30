@@ -83,7 +83,7 @@ class BrowserModel(app: Application) : AndroidViewModel(app) {
     val profile get() = session.spaces.first { it.id == space.profileId }
     val visibleTab get() = tab.takeIf { session.showingPage }
     val visiblePage get() = visibleTab != null
-    val allSpaces get() = normal.spaces + isolated?.spaces.orEmpty()
+    val allSpaces get() = normal.orderedSpaces + isolated?.orderedSpaces.orEmpty()
     var ready by mutableStateOf(false)
         private set
     var recovery by mutableStateOf(false)
@@ -274,7 +274,7 @@ class BrowserModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun select(id: String, inSpace: String = space.id) {
-        val selected = session.spaces.find { it.id == inSpace }?.tab(id) ?: return
+        val selected = session.viewedSpace(inSpace)?.tab(id) ?: return
         if (selected.kind == Kind.Settings && id != tab?.id) {
             settingsFor(id).previousTab = visibleTab?.takeIf { inSpace == space.id }?.id
         }
@@ -408,7 +408,7 @@ class BrowserModel(app: Application) : AndroidViewModel(app) {
     /** A callback from a discarded WebView must never repopulate a tab or cross a profile boundary. */
     fun loaded(spaceId: String, tabId: String, url: String, title: String, record: Boolean) {
         if (!Address.isWeb(url)) return
-        val owner = session.spaces.find { it.id == spaceId } ?: return
+        val owner = session.viewedSpace(spaceId) ?: return
         val item = owner.tab(tabId)?.takeIf { !it.asleep && it.kind == Kind.Web } ?: return
         if (webCommand?.tabId == tabId && webCommand?.url != url) return
         val label = title.trim().take(512).ifBlank { if (item.url == url) item.title else Address.display(url) }

@@ -20,6 +20,8 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.pauldavis.crest.model.AppLinks
+import com.pauldavis.crest.model.Placement
+import com.pauldavis.crest.model.Tab
 import com.pauldavis.crest.model.newId
 import com.pauldavis.crest.ui.BrowserOverlays
 import com.pauldavis.crest.ui.BrowserTheme
@@ -183,6 +185,25 @@ class TemporaryDownloadTest {
             assertNull(pool.get(popup.tabId))
             assertSame(opener, pool.current?.view)
             assertTrue(model.space.archive.isEmpty())
+        }
+    }
+
+    @Test fun sharedPinKeepsItsLivePageAndUpdatesThePrimary() = withPool { model, pool ->
+        compose.runOnIdle {
+            val primary = model.space.id
+            val pin = Tab.web("https://127.0.0.1:1/").copy(placement = Placement.Pinned)
+            model.addTab(pin)
+            val page = pool.acquire(model.space, pin, false)
+            model.update { it.addSpace(primary) }
+            val child = model.space.id
+            model.select(pin.id)
+            assertSame(page, pool.acquire(model.space, requireNotNull(model.tab), false))
+            assertEquals(child, page.spaceId)
+            model.loaded(page.spaceId, pin.id, "https://example.org/", "New page", false)
+            assertEquals("New page", model.profile.tab(pin.id)?.title)
+            model.select(pin.id, primary)
+            assertSame(page, pool.acquire(model.space, requireNotNull(model.tab), false))
+            assertEquals(primary, page.spaceId)
         }
     }
 

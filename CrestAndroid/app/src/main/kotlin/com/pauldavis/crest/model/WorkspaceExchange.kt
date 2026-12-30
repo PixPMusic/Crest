@@ -12,7 +12,7 @@ import java.io.ByteArrayOutputStream
 data class WorkspaceDocument(val schema: Int = 1, val spaces: List<Workspace>) {
     data class Workspace(val id: String, val name: String, val parentId: String?, val look: Look,
                          val folders: List<Folder>, val tabs: List<Tab>,
-                         val splitStyles: Map<String, SplitStyle>? = null)
+                         val splitStyles: Map<String, SplitStyle>? = null, val separatesPinnedTabs: Boolean = false)
 
     fun json(): String = codec.toJson(this).also { require(it.toByteArray().size <= MAX_BYTES) }
 
@@ -45,7 +45,8 @@ data class WorkspaceDocument(val schema: Int = 1, val spaces: List<Workspace>) {
             require(source.tabs.none { it.placement == Placement.Pinned && it.folderId != null })
             val tabs = source.tabs.ifEmpty { listOf(Tab()) }
             Space(id = source.id, name = source.name, parentId = source.parentId, look = source.look,
-                tabs = tabs, folders = source.folders, splitStyles = source.splitStyles.orEmpty()).normalizeSplits()
+                tabs = tabs, folders = source.folders, splitStyles = source.splitStyles.orEmpty(),
+                separatesPinnedTabs = source.parentId == null && source.separatesPinnedTabs).normalizeSplits()
         }, onboarded = true)
         result.validateNormal()
         return result
@@ -59,7 +60,8 @@ data class WorkspaceDocument(val schema: Int = 1, val spaces: List<Workspace>) {
             session.validateNormal()
             return WorkspaceDocument(spaces = session.spaces.map { space ->
                 Workspace(space.id, space.name, space.parentId, space.look, space.folders,
-                    space.tabs.filter { it.kind == Kind.Web }, space.splitStyles.takeIf { it.isNotEmpty() })
+                    space.tabs.filter { it.kind == Kind.Web }, space.splitStyles.takeIf { it.isNotEmpty() },
+                    space.separatesPinnedTabs)
             })
         }
 

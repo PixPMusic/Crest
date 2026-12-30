@@ -2,20 +2,25 @@
 // Based on CrestMobile and CrestCore, copyright 2026 Paul Davis.
 package com.pauldavis.crest.model
 
-import com.google.gson.Gson
+import com.google.gson.GsonBuilder
+import com.google.gson.InstanceCreator
 import java.io.File
 import java.io.FileOutputStream
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.util.UUID
 
+// A null selection is absent from both legacy sessions and current checkpoints.
+// Space() would otherwise seed it with the ID of a newly generated Start Page.
+internal val sessionJson = GsonBuilder()
+    .registerTypeAdapter(Space::class.java, InstanceCreator<Space> { Space(selectedId = null) })
+    .create()
+
 /** A single writer owns the file. Publish a complete session only after flushing its bytes. */
 class SessionStore(private val file: File) {
-    private val gson = Gson()
-
     fun read(): Session {
         if (!file.exists()) return Session()
-        return file.reader().use { gson.fromJson(it, Session::class.java) }.also { it.validateNormal() }
+        return file.reader().use { sessionJson.fromJson(it, Session::class.java) }.also { it.validateNormal() }
     }
 
     fun write(session: Session) {
@@ -27,7 +32,7 @@ class SessionStore(private val file: File) {
         val next = File(file.parentFile, file.name + ".next")
         FileOutputStream(next).use { stream ->
             val writer = stream.bufferedWriter()
-            gson.toJson(session, writer)
+            sessionJson.toJson(session, writer)
             writer.flush()
             stream.fd.sync()
         }
@@ -64,7 +69,7 @@ internal fun Session.validateNormal() {
             require(style.title.orEmpty().length <= 1024 && style.emoji.orEmpty().length <= 32)
             require(style.tint == null || style.tint in 0..0xffffff)
         }
-        require(space.selectedId == null || space.selected != null)
+        require(space.selectedId == null || space.selected != null || viewedSpace(space.id)?.selected != null)
         space.folders.forEach { folder ->
             register(folder.id)
             val ancestors = hashSetOf(folder.id)

@@ -16,6 +16,8 @@ The optimized development APK at `app/build/outputs/apk/local/app-local.apk` use
 
 The Android view model holds the live UI session, including device settings, history and WebView controls. It submits ordinary workspace edits to CrestCore through JNI. The app saves the resulting checkpoint and device state together. Private windows and changes to their settings stay in memory until you leave Private Browsing. This port does not implement cross-device sync.
 
+A primary Space and its Sub-Spaces share pinned tabs by default. Choose Settings → Spaces → Browsing → Separate Pinned Tabs to give each Space its own pins. Switching back to shared pins hides each Sub-Space’s local pins until you turn separation on again.
+
 In Settings → Advanced, import a Crest Browser Data or Crest Spaces file or export a local Crest Spaces file. Imports create new copies. The transfer includes web tabs, folders, pins and compatible splits. It excludes history, credentials, cookies and private sessions.
 
 Android handles public HTTP and HTTPS downloads through DownloadManager. The browser does not send profile cookies with these requests. Downloads that require sign-in can fail or return a login page.

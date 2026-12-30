@@ -25,6 +25,7 @@ data class Space(
     val archiveDays: Int = 0,
     val downloadsDays: Int = 0,
     val privateMode: Boolean = false,
+    val separatesPinnedTabs: Boolean = false,
 ) {
     val selected get() = tabs.firstOrNull { it.id == selectedId }
     val profileId get() = parentId ?: id

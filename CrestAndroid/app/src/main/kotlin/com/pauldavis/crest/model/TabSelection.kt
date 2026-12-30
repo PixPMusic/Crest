@@ -67,17 +67,19 @@ internal fun Space.duplicateTabs(ids: Set<String>, first: Boolean): Space {
 }
 
 internal fun Session.moveTabs(ids: Set<String>, destination: String): Session {
-    val target = spaces.firstOrNull { it.id == destination } ?: return this
+    val target = viewedSpace(destination) ?: return this
     val source = active
     if (target.id == source.id || source.privateMode != target.privateMode) return this
-    val items = source.members(ids)
+    val shared = target.pins.mapTo(hashSetOf()) { it.id }
+    val items = source.members(ids).filterNot { it.id in shared }
     if (items.isEmpty()) return this
-    val keep = source.completeSplits(ids)
+    val moving = items.mapTo(hashSetOf()) { it.id }
+    val keep = source.completeSplits(moving)
     val arrivals = items.map { t ->
         if (t.splitId in keep) t.copy(folderId = null)
         else t.copy(folderId = null, splitId = null, splitWeight = null)
     }
-    return change(source.id) { it.remove(ids, archiveTabs = false) }.change(destination) { s ->
+    return change(source.id) { it.remove(moving, archiveTabs = false) }.change(destination) { s ->
         s.copy(tabs = s.tabs + arrivals, selectedId = s.selectedId ?: arrivals.first().id,
             splitStyles = s.splitStyles + source.splitStyles.filterKeys { it in keep })
     }
